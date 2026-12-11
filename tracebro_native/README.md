@@ -9,15 +9,8 @@ release-health counts. Reports retain the crashed build's identity.
 
 ```yaml
 dependencies:
-  tracebro:
-    git:
-      url: https://github.com/tracebro/tracebro-flutter.git
-      ref: v0.9.0
-  tracebro_native:
-    git:
-      url: https://github.com/tracebro/tracebro-flutter.git
-      ref: v0.9.0
-      path: tracebro_native
+  tracebro: ^0.9.0
+  tracebro_native: ^0.4.0
 ```
 
 Generate a new lowercase UUID for each Android build and use the same value for
@@ -34,7 +27,6 @@ dart run tracebro:upload_symbols --symbols-dir build/symbols/android \
 The upload command also needs your normal server/project credentials. Configure
 `TRACEBRO_RELEASE` (or `release:` in `Tracebro.init`) with the build's release.
 Without a release the bridge cannot start capture with a trustworthy identity.
-Use the same `ref` for both packages; the plugin depends on `tracebro` at that tag.
 
 In the Tracebro source repository, `example/` is a crash harness for emulators and
 devices: buttons (and an optional polled command URL) trigger `throw`,

@@ -4,15 +4,11 @@ Error tracking for Flutter apps: web (WebAssembly and JavaScript), iOS and Andro
 
 ## Install
 
-While the pub.dev release is pending, add the public GitHub dependency to
-your app's `pubspec.yaml`:
+Add the package to your app's `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  tracebro:
-    git:
-      url: https://github.com/tracebro/tracebro-flutter.git
-      ref: v0.9.0
+  tracebro: ^0.9.0
 ```
 
 Then run `flutter pub get`.
@@ -105,7 +101,7 @@ out.
 
 ### Native crashes, ANRs and app hangs
 
-Add the optional `tracebro_native` plugin from this repository to capture
+Add the optional `tracebro_native` plugin to capture
 Android Java/Kotlin and native crashes, killed ANRs and OS kills (Android 11+
 for exit records, 12+ for native stacks), and iOS 14+ MetricKit crashes, app
 app hangs (reported in the same session, including Dart code freezing the UI) and
@@ -113,15 +109,8 @@ daily exit counts. Crash reports are sent on the next launch.
 
 ```yaml
 dependencies:
-  tracebro:
-    git:
-      url: https://github.com/tracebro/tracebro-flutter.git
-      ref: v0.9.0
-  tracebro_native:
-    git:
-      url: https://github.com/tracebro/tracebro-flutter.git
-      ref: v0.9.0
-      path: tracebro_native
+  tracebro: ^0.9.0
+  tracebro_native: ^0.4.0
 ```
 
 Flutter registers the plugin automatically. For readable native stacks, also
