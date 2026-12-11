@@ -1,5 +1,5 @@
 import 'package:test/test.dart';
-import 'package:wasmwatch/wasmwatch.dart';
+import 'package:tracebro/tracebro.dart';
 import 'offline_buffer_test.dart' show MemoryStorage;
 
 class CountingStorage extends MemoryStorage {

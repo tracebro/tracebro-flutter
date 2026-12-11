@@ -1,4 +1,4 @@
-# WasmWatch
+# Tracebro
 
 Error tracking for Flutter apps: web (WebAssembly and JavaScript), iOS and Android.
 
@@ -9,24 +9,24 @@ your app's `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  wasmwatch:
+  tracebro:
     git:
-      url: https://github.com/didnteven/wasmwatch-flutter.git
-      ref: v0.8.5
+      url: https://github.com/tracebro/tracebro-flutter.git
+      ref: v0.9.0
 ```
 
 Then run `flutter pub get`.
 
 ## Initialize
 
-Copy the DSN from your WasmWatch project settings.
+Copy the DSN from your Tracebro project settings.
 
 ```dart
 import 'package:flutter/widgets.dart';
-import 'package:wasmwatch/wasmwatch.dart';
+import 'package:tracebro/tracebro.dart';
 
 Future<void> main() async {
-  await WasmWatch.init(
+  await Tracebro.init(
     dsn: 'YOUR_DSN',
     appRunner: () => runApp(const MyApp()),
   );
@@ -42,16 +42,16 @@ flutter build web --wasm --source-maps --no-strip-wasm
 ## Upload source maps
 
 ```sh
-export WASMWATCH_DSN='YOUR_DSN'
-dart run wasmwatch:upload_sourcemaps build/web
+export TRACEBRO_DSN='YOUR_DSN'
+dart run tracebro:upload_sourcemaps build/web
 ```
 
-Uploading source maps lets WasmWatch show readable Dart stack traces for
+Uploading source maps lets Tracebro show readable Dart stack traces for
 errors from your WebAssembly build.
 
 ## iOS and Android
 
-The same `WasmWatch.init` captures Dart errors from iOS and Android release
+The same `Tracebro.init` captures Dart errors from iOS and Android release
 builds, with device and OS context. Uncaught errors (`FlutterError.onError`,
 `PlatformDispatcher.onError`, zones, isolates) are labeled **Unhandled**. Each
 event is saved before it is sent, so one in flight when the app is killed goes
@@ -62,19 +62,19 @@ obfuscation map with an `artifact:write` upload token (never the DSN's public
 key). Give each platform its own paths:
 
 ```sh
-export WASMWATCH_DSN='YOUR_DSN'
-export WASMWATCH_UPLOAD_TOKEN='YOUR_UPLOAD_TOKEN'
+export TRACEBRO_DSN='YOUR_DSN'
+export TRACEBRO_UPLOAD_TOKEN='YOUR_UPLOAD_TOKEN'
 
 # Android
 flutter build apk --release --obfuscate --split-debug-info=build/symbols/android \
   --extra-gen-snapshot-options=--save-obfuscation-map=build/android-obfuscation.map.json
-dart run wasmwatch:upload_symbols --symbols-dir build/symbols/android \
+dart run tracebro:upload_symbols --symbols-dir build/symbols/android \
   --obfuscation-map build/android-obfuscation.map.json
 
 # iOS: upload App.framework.dSYM (not Runner.app.dSYM) and the .symbols directory
 flutter build ios --release --obfuscate --split-debug-info=build/symbols/ios \
   --extra-gen-snapshot-options=--save-obfuscation-map=build/ios-obfuscation.map.json
-dart run wasmwatch:upload_symbols \
+dart run tracebro:upload_symbols \
   --dsym build/ios/Release-iphoneos/App.framework.dSYM \
   --symbols-dir build/symbols/ios --obfuscation-map build/ios-obfuscation.map.json
 ```
@@ -85,13 +85,13 @@ a custom `release:`. A later upload also repairs earlier events.
 ### Isolates
 
 Errors on the main isolate are captured automatically. For background
-isolates, spawn them through WasmWatch to capture their uncaught errors with
+isolates, spawn them through Tracebro to capture their uncaught errors with
 the original type:
 
 ```dart
-await WasmWatch.spawn(heavyWork, input);
+await Tracebro.spawn(heavyWork, input);
 // Or, for isolates you spawn yourself:
-await Isolate.spawn(heavyWork, input, onError: WasmWatch.isolateErrorPort());
+await Isolate.spawn(heavyWork, input, onError: Tracebro.isolateErrorPort());
 ```
 
 ### Release health
@@ -100,12 +100,12 @@ On iOS and Android the SDK tracks sessions (`trackSessions`, on by default for
 mobile), and the dashboard's **Releases** page shows crash-free users and
 sessions. A session that ends with the app dying in the foreground counts as a
 crash; one the OS kills in the background ends normally. Users are random
-anonymous install IDs. Set `trackSessions: false` in `WasmWatchOptions` to opt
+anonymous install IDs. Set `trackSessions: false` in `TracebroOptions` to opt
 out.
 
 ### Native crashes, ANRs and app hangs
 
-Add the optional `wasmwatch_native` plugin from this repository to capture
+Add the optional `tracebro_native` plugin from this repository to capture
 Android Java/Kotlin and native crashes, killed ANRs and OS kills (Android 11+
 for exit records, 12+ for native stacks), and iOS 14+ MetricKit crashes, app
 app hangs (reported in the same session, including Dart code freezing the UI) and
@@ -113,22 +113,22 @@ daily exit counts. Crash reports are sent on the next launch.
 
 ```yaml
 dependencies:
-  wasmwatch:
+  tracebro:
     git:
-      url: https://github.com/didnteven/wasmwatch-flutter.git
-      ref: v0.8.5
-  wasmwatch_native:
+      url: https://github.com/tracebro/tracebro-flutter.git
+      ref: v0.9.0
+  tracebro_native:
     git:
-      url: https://github.com/didnteven/wasmwatch-flutter.git
-      ref: v0.8.5
-      path: wasmwatch_native
+      url: https://github.com/tracebro/tracebro-flutter.git
+      ref: v0.9.0
+      path: tracebro_native
 ```
 
 Flutter registers the plugin automatically. For readable native stacks, also
 upload the R8 mapping and native libraries (Android) or the archive's dSYMs
-(iOS) with `upload_symbols`; see `wasmwatch_native/README.md`. For Flutter engine
+(iOS) with `upload_symbols`; see `tracebro_native/README.md`. For Flutter engine
 frames, run `upload_symbols --flutter-engine android` or `--flutter-engine ios` once
-per Flutter version. Set `appHangTimeout` in `WasmWatchOptions` to change the iOS
+per Flutter version. Set `appHangTimeout` in `TracebroOptions` to change the iOS
 hang threshold (default 2 s; `Duration.zero` turns hang detection off).
 
 ## Migrating an existing Flutter web app
@@ -143,7 +143,7 @@ WebAssembly.
 try {
   doSomething();
 } catch (error, stack) {
-  await WasmWatch.captureException(error, stackTrace: stack);
+  await Tracebro.captureException(error, stackTrace: stack);
 }
 ```
 
@@ -170,20 +170,20 @@ fragment or credentials.
 
 ```dart
 import 'package:http/http.dart' as http;
-import 'package:wasmwatch/wasmwatch.dart';
+import 'package:tracebro/tracebro.dart';
 
-final client = WasmWatchHttpClient(http.Client());
+final client = TracebroHttpClient(http.Client());
 final response = await client.get(Uri.parse('https://api.example.com/items'));
 ```
 
 ### Dio
 
-`wasmwatch` does not depend on Dio. Copy
-[`example/dio_interceptor.dart`](https://github.com/didnteven/wasmwatch-flutter/blob/main/example/dio_interceptor.dart)
+`tracebro` does not depend on Dio. Copy
+[`example/dio_interceptor.dart`](https://github.com/tracebro/tracebro-flutter/blob/main/example/dio_interceptor.dart)
 into your app (it is covered by the SDK tests), then register it:
 
 ```dart
-final dio = Dio()..interceptors.add(WasmWatchDioInterceptor());
+final dio = Dio()..interceptors.add(TracebroDioInterceptor());
 ```
 
 Pass `HttpErrorTracker(captureServerErrors: false)` or

@@ -64,12 +64,15 @@ Map<String, dynamic> deriveIdentity(List<int> wasm, Map<String, dynamic> map) {
     throw const FormatException(
         'artifact identity requires a version 3 source map with mappings and sources');
   }
-  final payload = Map<String, dynamic>.of(map)..remove('x_wasmwatch_artifact');
+  final payload = Map<String, dynamic>.of(map)
+    ..remove('x_tracebro_artifact')
+    ..remove('x_wasmwatch_artifact');
   final wasmHash = sha256.convert(wasm).toString();
   final mapHash =
       sha256.convert(utf8.encode(stringifyPayload(payload))).toString();
   final bytes = sha256
       .convert(
+          // The versioned hash prefix must match Node and Rust.
           utf8.encode('wasmwatch-artifact-v1\u0000$wasmHash\u0000$mapHash'))
       .bytes
       .take(16)

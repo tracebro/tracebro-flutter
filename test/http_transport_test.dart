@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:wasmwatch/wasmwatch.dart';
+import 'package:tracebro/tracebro.dart';
 
 void main() {
   final dsn = Dsn.parse('http://key@localhost/api/v1/1');
@@ -19,6 +19,7 @@ void main() {
           now = now.add(d);
         },
         client: MockClient((r) async {
+          expect(r.headers['x-tracebro-project'], dsn.projectId);
           times.add(now);
           return times.length == 1
               ? http.Response('', 429, headers: {'retry-after': '6'})

@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wasmwatch/src/scope.dart';
-import 'package:wasmwatch/src/client.dart';
-import 'package:wasmwatch/src/hub.dart';
-import 'package:wasmwatch/src/options.dart';
-import 'package:wasmwatch/src/event/breadcrumb.dart';
+import 'package:tracebro/src/scope.dart';
+import 'package:tracebro/src/client.dart';
+import 'package:tracebro/src/hub.dart';
+import 'package:tracebro/src/options.dart';
+import 'package:tracebro/src/event/breadcrumb.dart';
 
 void main() {
   test('null messages and HTTP URLs do not collapse unrelated breadcrumbs', () {
@@ -20,8 +20,8 @@ void main() {
       'Hub stamps with client clock; clones keep clock; JSON keeps distinct times',
       () {
     var now = DateTime.utc(2026);
-    final client = WasmWatchClient(
-        const WasmWatchOptions(dsn: 'https://key@example.com/v1/project'),
+    final client = TracebroClient(
+        const TracebroOptions(dsn: 'https://key@example.com/v1/project'),
         clock: () => now);
     final scope = Hub(client).scope;
     scope.addBreadcrumb(const Breadcrumb(category: 'a', message: 'first'));

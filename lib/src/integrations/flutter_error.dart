@@ -19,7 +19,7 @@ class FlutterErrorIntegration {
   /// including deferred prints scheduled by the previous handler.
   static final Object suppressPrintZoneKey = Object();
   static final Expando<Map<String, Object?>> _attachedMetadata =
-      Expando<Map<String, Object?>>('WasmWatch Flutter event metadata');
+      Expando<Map<String, Object?>>('Tracebro Flutter event metadata');
 
   /// Attaches metadata to the error currently being forwarded through a
   /// handler chain. This supports handlers installed outside the SDK's normal
@@ -61,7 +61,7 @@ class FlutterErrorIntegration {
     _platformMetadata = platform;
   }
 
-  void install(WasmWatchClient client) {
+  void install(TracebroClient client) {
     if (_installed) return;
     _installed = true;
     _previousFlutter = FlutterError.onError;
@@ -130,7 +130,7 @@ class FlutterErrorIntegration {
         },
         tags: {
           if (provenance['source'] is Map)
-            'wasmwatch.widget_origin': jsonEncode(provenance['source']),
+            'tracebro.widget_origin': jsonEncode(provenance['source']),
           if (eventMetadata['tags'] is Map)
             ...Map<String, String>.from(eventMetadata['tags'] as Map),
         },

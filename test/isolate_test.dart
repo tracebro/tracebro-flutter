@@ -3,8 +3,8 @@ import 'dart:isolate';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wasmwatch/src/integrations/isolate_error.dart';
-import 'package:wasmwatch/wasmwatch.dart';
+import 'package:tracebro/src/integrations/isolate_error.dart';
+import 'package:tracebro/tracebro.dart';
 
 class WorkerFailure implements Exception {
   const WorkerFailure(this.message);
@@ -28,7 +28,7 @@ void currentIsolateWorker((SendPort, bool, bool) arguments) {
   final (result, duplicate, platformFirst) = arguments;
   Isolate.current.setErrorsFatal(false);
   final events = <Map<String, Object?>>[];
-  final client = WasmWatchClient(WasmWatchOptions(
+  final client = TracebroClient(TracebroOptions(
     dsn: 'https://key@example.com/v1/project',
     sendDefaultContext: false,
     protectionBypass: true,
@@ -73,13 +73,13 @@ void currentIsolateWorker((SendPort, bool, bool) arguments) {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  tearDown(WasmWatch.close);
+  tearDown(Tracebro.close);
 
   Future<(List<ErrorEvent>, Future<ErrorEvent>)> initialize() async {
     final events = <ErrorEvent>[];
     final captured = Completer<ErrorEvent>();
-    await WasmWatch.init(
-      client: WasmWatchClient(WasmWatchOptions(
+    await Tracebro.init(
+      client: TracebroClient(TracebroOptions(
         dsn: 'https://key@example.com/v1/project',
         beforeSend: (event) {
           events.add(event);
@@ -95,7 +95,7 @@ void main() {
     test('spawn preserves ${async ? 'async' : 'sync'} type, message and stack',
         () async {
       final (events, captured) = await initialize();
-      final worker = await WasmWatch.spawn(
+      final worker = await Tracebro.spawn(
           async ? failAsyncWorker : failWorker, 'background request');
       addTearDown(() => worker.kill(priority: Isolate.immediate));
       final event = await captured.timeout(const Duration(seconds: 5));
@@ -113,7 +113,7 @@ void main() {
     final (events, _) = await initialize();
     final result = ReceivePort();
     addTearDown(result.close);
-    final worker = await WasmWatch.spawn(successfulWorker, result.sendPort);
+    final worker = await Tracebro.spawn(successfulWorker, result.sendPort);
     addTearDown(() => worker.kill(priority: Isolate.immediate));
     expect(await result.first.timeout(const Duration(seconds: 5)), 'done');
     expect(events, isEmpty);
@@ -123,7 +123,7 @@ void main() {
       () async {
     final (events, captured) = await initialize();
     final worker = await Isolate.spawn(failWorker, 'manual',
-        onError: WasmWatch.isolateErrorPort());
+        onError: Tracebro.isolateErrorPort());
     addTearDown(() => worker.kill(priority: Isolate.immediate));
     final event = await captured.timeout(const Duration(seconds: 5));
     expect(event.exceptionType, 'RemoteError');
@@ -135,18 +135,18 @@ void main() {
 
   test('close and re-init replace ports and remove the old receiver', () async {
     final (oldEvents, _) = await initialize();
-    final oldPort = WasmWatch.isolateErrorPort();
+    final oldPort = Tracebro.isolateErrorPort();
     final (events, captured) = await initialize();
-    expect(WasmWatch.isolateErrorPort(), isNot(oldPort));
+    expect(Tracebro.isolateErrorPort(), isNot(oldPort));
     oldPort.send(['old error', 'old stack']);
-    final worker = await WasmWatch.spawn(failWorker, 'new client');
+    final worker = await Tracebro.spawn(failWorker, 'new client');
     addTearDown(() => worker.kill(priority: Isolate.immediate));
     await captured.timeout(const Duration(seconds: 5));
     expect(oldEvents, isEmpty);
     expect(events, hasLength(1));
-    await WasmWatch.close();
-    expect(WasmWatch.isolateErrorPort, throwsStateError);
-    expect(() => WasmWatch.spawn(failWorker, 'closed'), throwsStateError);
+    await Tracebro.close();
+    expect(Tracebro.isolateErrorPort, throwsStateError);
+    expect(() => Tracebro.spawn(failWorker, 'closed'), throwsStateError);
   });
 
   for (final duplicate in [false, true]) {

@@ -1,3 +1,40 @@
+## 0.9.0
+
+Renamed WasmWatch to Tracebro. Apps on 0.8.x keep working against the server unchanged.
+
+| Old | New |
+| --- | --- |
+| `wasmwatch` | `tracebro` |
+| `package:wasmwatch/wasmwatch.dart` | `package:tracebro/tracebro.dart` |
+| `package:wasmwatch/native_bridge.dart` | `package:tracebro/native_bridge.dart` |
+| `WasmWatch` | `Tracebro` |
+| `WasmWatchOptions` | `TracebroOptions` |
+| `WasmWatchClient` | `TracebroClient` |
+| `WasmWatchUser` | `TracebroUser` |
+| `WasmWatchHttpClient` | `TracebroHttpClient` |
+| `WasmWatchDioInterceptor` | `TracebroDioInterceptor` |
+| `WasmWatchNavigatorObserver` | `TracebroNavigatorObserver` |
+| `wasmwatchSdkVersion` | `tracebroSdkVersion` |
+| `WASMWATCH_DSN` | `TRACEBRO_DSN` |
+| `WASMWATCH_RELEASE` | `TRACEBRO_RELEASE` |
+| `WASMWATCH_ENVIRONMENT` | `TRACEBRO_ENVIRONMENT` |
+| `WASMWATCH_DEBUG_ID` | `TRACEBRO_DEBUG_ID` |
+| `WASMWATCH_ANDROID_MAPPING_ID` | `TRACEBRO_ANDROID_MAPPING_ID` |
+| `WASMWATCH_UPLOAD_TOKEN` | `TRACEBRO_UPLOAD_TOKEN` |
+| `WASMWATCH_API_KEY` | `TRACEBRO_API_KEY` |
+| `WASMWATCH_PROJECT_ID` | `TRACEBRO_PROJECT_ID` |
+| `dart run wasmwatch:upload_symbols` | `dart run tracebro:upload_symbols` |
+| `dart run wasmwatch:upload_sourcemaps` | `dart run tracebro:upload_sourcemaps` |
+| `wasmwatch_native` | `tracebro_native` |
+| `package:wasmwatch_native/wasmwatch_native.dart` | `package:tracebro_native/tracebro_native.dart` |
+| `WasmWatchNative` | `TracebroNative` |
+| `WasmWatchNativeAndroid` | `TracebroNativeAndroid` |
+| `WasmWatchNativeIOS` | `TracebroNativeIOS` |
+| `WasmWatchNativePlugin` | `TracebroNativePlugin` |
+
+The old define and environment names still work as fallbacks. Use the same
+`v0.9.0` Git ref for the SDK and the optional `tracebro_native` 0.4.0 plugin.
+
 ## 0.8.5
 
 Use with `wasmwatch_native` 0.3.0 (same repository and tag). Needs an ingestor that reads `extensions.capture_frames`; against an older one grouping is unchanged.

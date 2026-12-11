@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wasmwatch/wasmwatch.dart';
-import 'package:wasmwatch/src/utils/consecutive_loop_guard.dart';
+import 'package:tracebro/tracebro.dart';
+import 'package:tracebro/src/utils/consecutive_loop_guard.dart';
 
 void main() {
   test('fresh identical loops slide until a pause and A/B/A survives', () {
@@ -21,7 +21,7 @@ void main() {
   test('session attempts include rejected callbacks and forged dev label',
       () async {
     var callbacks = 0;
-    final client = WasmWatchClient(WasmWatchOptions(
+    final client = TracebroClient(TracebroOptions(
         dsn: 'http://key@localhost/api/v1/1',
         environment: 'dev',
         protectionBypass: false,
@@ -42,8 +42,8 @@ void main() {
       () async {
     final release = Completer<void>();
     var callbacks = 0;
-    late WasmWatchClient client;
-    client = WasmWatchClient(WasmWatchOptions(
+    late TracebroClient client;
+    client = TracebroClient(TracebroOptions(
         dsn: 'http://key@localhost/api/v1/1',
         protectionBypass: false,
         beforeSend: (event) async {
@@ -65,7 +65,7 @@ void main() {
   test('debug default bypasses volume guards but retains recursion protection',
       () async {
     var callbacks = 0;
-    final client = WasmWatchClient(WasmWatchOptions(
+    final client = TracebroClient(TracebroOptions(
         dsn: 'http://key@localhost/api/v1/1',
         maxEventsPerSession: 0,
         beforeSend: (event) {

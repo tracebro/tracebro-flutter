@@ -6,7 +6,7 @@ import '../event/breadcrumb.dart';
 import '../grouping/normalize.dart';
 import '../utils/exception_type.dart';
 import 'failed_request.dart';
-import '../wasmwatch.dart';
+import '../tracebro.dart';
 
 /// Error raised for an HTTP failure that is reported as an event.
 class HttpRequestException implements Exception {
@@ -70,16 +70,16 @@ class HttpErrorTracker {
     final sink = addBreadcrumb;
     if (sink != null) {
       sink(breadcrumb);
-    } else if (WasmWatch.isInitialized) {
-      WasmWatch.addBreadcrumb(breadcrumb);
+    } else if (Tracebro.isInitialized) {
+      Tracebro.addBreadcrumb(breadcrumb);
     }
   }
 
   Future<void> _capture(Object error, StackTrace? stack) async {
     final sink = capture;
     if (sink != null) return sink(error, stack);
-    if (WasmWatch.isInitialized) {
-      await WasmWatch.hub.client.captureException(error,
+    if (Tracebro.isInitialized) {
+      await Tracebro.hub.client.captureException(error,
           stackTrace: stack,
           contexts: error is HttpRequestException
               ? {'request': error.requestContext}
@@ -119,8 +119,8 @@ class HttpErrorTracker {
       await _capture(
         HttpRequestException(method, url,
             statusCode: statusCode,
-            normalizeHttpPath: WasmWatch.isInitialized
-                ? WasmWatch.hub.client.options.normalizeHttpPath
+            normalizeHttpPath: Tracebro.isInitialized
+                ? Tracebro.hub.client.options.normalizeHttpPath
                 : null),
         StackTrace.current,
       );
@@ -155,8 +155,8 @@ class HttpErrorTracker {
       await _capture(
         HttpRequestException(method, url,
             cause: describeExceptionType(error),
-            normalizeHttpPath: WasmWatch.isInitialized
-                ? WasmWatch.hub.client.options.normalizeHttpPath
+            normalizeHttpPath: Tracebro.isInitialized
+                ? Tracebro.hub.client.options.normalizeHttpPath
                 : null),
         stackTrace,
       );
@@ -165,9 +165,9 @@ class HttpErrorTracker {
 }
 
 /// Drop-in `http.Client` that reports failures. Wrap your client:
-/// `final client = WasmWatchHttpClient(http.Client());`
-class WasmWatchHttpClient extends http.BaseClient {
-  WasmWatchHttpClient([http.Client? inner, HttpErrorTracker? tracker])
+/// `final client = TracebroHttpClient(http.Client());`
+class TracebroHttpClient extends http.BaseClient {
+  TracebroHttpClient([http.Client? inner, HttpErrorTracker? tracker])
       : _inner = inner ?? http.Client(),
         _tracker = tracker ?? HttpErrorTracker();
 

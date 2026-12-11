@@ -75,7 +75,7 @@ class HttpTransport {
                 headers: {
                   'Content-Type': 'application/x-sentry-envelope',
                   'Authorization': 'Bearer ${dsn.publicKey}',
-                  'X-WasmWatch-Project': dsn.projectId,
+                  'X-Tracebro-Project': dsn.projectId,
                 },
                 body: envelope)
             .timeout(requestTimeout);

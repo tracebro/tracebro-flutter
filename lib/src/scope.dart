@@ -3,15 +3,15 @@ import 'event/breadcrumb.dart';
 import 'event/user.dart';
 
 class Scope {
-  Scope({WasmWatchUser? user, DateTime Function()? clock})
+  Scope({TracebroUser? user, DateTime Function()? clock})
       : _user = user,
         clock = clock ?? DateTime.now;
   void Function()? onChanged;
   void _changed() => onChanged?.call();
   final DateTime Function() clock;
-  WasmWatchUser? _user;
-  WasmWatchUser? get user => _user;
-  set user(WasmWatchUser? value) {
+  TracebroUser? _user;
+  TracebroUser? get user => _user;
+  set user(TracebroUser? value) {
     _user = value;
     _changed();
   }

@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
-class WasmWatchUser {
-  const WasmWatchUser({this.id, this.email, this.username, this.emailHash});
+class TracebroUser {
+  const TracebroUser({this.id, this.email, this.username, this.emailHash});
 
   /// Already hashed capture-time identity from a persisted native scope.
   final String? emailHash;

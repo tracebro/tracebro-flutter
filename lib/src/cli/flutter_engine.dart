@@ -73,6 +73,7 @@ class FlutterEngine {
       throw const FormatException(
           'cannot find user cache directory (HOME/XDG_CACHE_HOME)');
     }
+    // Persisted cache; renaming would orphan downloads made by 0.8.x.
     return Directory('$base/wasmwatch/flutter-engine');
   }
 
@@ -84,7 +85,7 @@ class FlutterEngine {
     final zip = cachedZip(cache, abi);
     if (zip.existsSync()) return zip;
     zip.parent.createSync(recursive: true);
-    final staging = Directory.systemTemp.createTempSync('wasmwatch-download-');
+    final staging = Directory.systemTemp.createTempSync('tracebro-download-');
     // Stage alongside the destination for atomic rename across filesystems.
     final partial = File(
         '${zip.path}.${staging.uri.pathSegments.where((s) => s.isNotEmpty).last}.part');

@@ -18,7 +18,8 @@ class Envelope {
       jsonEncode({
         if (event != null) 'event_id': event!.eventId,
         'sent_at': DateTime.now().toUtc().toIso8601String(),
-        'sdk': {'name': 'wasmwatch.dart', 'version': sdkVersion},
+        // The ingestor's resymbolication test asserts this wire identifier.
+        'sdk': {'name': 'tracebro.dart', 'version': sdkVersion},
       }),
     ];
     void add(String type, Object payload) {

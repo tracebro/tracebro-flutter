@@ -8,6 +8,7 @@ String dartAotDebugId(String buildId) {
       !RegExp(r'^[0-9a-fA-F]+$').hasMatch(buildId)) {
     throw const FormatException('build ID must be 8 to 64 hexadecimal digits');
   }
+  // The versioned hash prefix must match the symbolication server.
   final bytes = sha256
       .convert(
           utf8.encode('wasmwatch-dart-aot-v1\u0000${buildId.toLowerCase()}'))

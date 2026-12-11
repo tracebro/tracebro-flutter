@@ -1,9 +1,9 @@
-import 'package:wasmwatch/src/utils/consecutive_loop_guard.dart';
+import 'package:tracebro/src/utils/consecutive_loop_guard.dart';
 import 'dart:isolate';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wasmwatch/src/web/capture_deduplicator.dart';
-import 'package:wasmwatch/src/web/browser_error_hooks_stub.dart';
-import 'package:wasmwatch/wasmwatch.dart';
+import 'package:tracebro/src/web/capture_deduplicator.dart';
+import 'package:tracebro/src/web/browser_error_hooks_stub.dart';
+import 'package:tracebro/tracebro.dart';
 
 void main() {
   final now = DateTime.utc(2026);
@@ -57,19 +57,19 @@ void main() {
   test('guardCallback captures before rethrow and browser echo is suppressed',
       () async {
     final events = <ErrorEvent>[];
-    final client = WasmWatchClient(WasmWatchOptions(
+    final client = TracebroClient(TracebroOptions(
       dsn: 'https://key@example.com/v1/project',
       beforeSend: (event) {
         events.add(event);
         return null;
       },
     ));
-    await WasmWatch.init(client: client);
-    addTearDown(WasmWatch.close);
+    await Tracebro.init(client: client);
+    addTearDown(Tracebro.close);
     final failure = StateError('callback');
     StackTrace? caughtStack;
     try {
-      WasmWatch.guardCallback1<int, void>((value) {
+      Tracebro.guardCallback1<int, void>((value) {
         throw failure;
       })(1);
     } catch (error, stack) {
@@ -80,7 +80,7 @@ void main() {
     await client.captureException(failure,
         stackTrace: caughtStack, browserCapture: true);
     expect(events, hasLength(1));
-    expect(WasmWatch.guardCallback(() => 42), 42);
+    expect(Tracebro.guardCallback(() => 42), 42);
   });
   test('content guard preserves independent cross-hook suppression', () {
     final identity = CaptureDeduplicator();
@@ -140,7 +140,7 @@ void main() {
   });
   test('explicit capture callers still observe SDK failures', () async {
     final error = StateError('beforeSend failed');
-    final client = WasmWatchClient(WasmWatchOptions(
+    final client = TracebroClient(TracebroOptions(
       dsn: 'https://key@example.com/v1/project',
       beforeSend: (_) => throw error,
     ));
@@ -149,17 +149,17 @@ void main() {
         client.captureException(Exception('original')), throwsA(same(error)));
   });
   test('browser options default on and VM hooks are harmless', () async {
-    const options = WasmWatchOptions(dsn: 'https://key@example.com/v1/project');
+    const options = TracebroOptions(dsn: 'https://key@example.com/v1/project');
     expect(options.captureBrowserErrors, true);
     expect(options.captureUnhandledRejections, true);
     expect(options.ignoreCrossOriginScriptErrors, true);
-    final client = WasmWatchClient(options);
+    final client = TracebroClient(options);
     final hooks = BrowserErrorHooks()..install(client);
     hooks.close();
     hooks.close();
-    await WasmWatch.init(options: options, client: client);
-    await WasmWatch.close();
-    await WasmWatch.close();
-    expect(() => WasmWatch.hub, throwsStateError);
+    await Tracebro.init(options: options, client: client);
+    await Tracebro.close();
+    await Tracebro.close();
+    expect(() => Tracebro.hub, throwsStateError);
   });
 }

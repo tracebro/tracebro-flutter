@@ -56,7 +56,12 @@ class NativeScopeSync {
           .skip((current.breadcrumbs.length - 50).clamp(0, 1 << 30))
           .map((crumb) => PiiScrubber.scrub(crumb.toJson()))
           .toList();
-      const mappingId = String.fromEnvironment('WASMWATCH_ANDROID_MAPPING_ID');
+      const tracebroMappingId =
+          String.fromEnvironment('TRACEBRO_ANDROID_MAPPING_ID');
+      const legacyMappingId =
+          String.fromEnvironment('WASMWATCH_ANDROID_MAPPING_ID');
+      const mappingId =
+          tracebroMappingId != '' ? tracebroMappingId : legacyMappingId;
       final snapshot = <String, Object?>{
         if (nativeProcessId case final int id) 'pid': id,
         if (sessionId() case final String id) 'session_id': id,

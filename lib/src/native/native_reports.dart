@@ -239,12 +239,13 @@ ErrorEvent? eventFromNativeReport(Object? input,
     final sourceTags = _optional(() => _map(scope['tags']));
     for (final entry in sourceTags?.entries ?? <MapEntry<String, Object?>>[]) {
       if (tags.length == 99) break;
-      if (entry.key == 'wasmwatch.native_report') continue;
+      if (entry.key == 'tracebro.native_report' ||
+          entry.key == 'wasmwatch.native_report') continue;
       final tag = _optional(() => MapEntry(
           _string(entry.key, 200), _string(entry.value, 1024, empty: true)));
       if (tag != null) tags[tag.key] = tag.value;
     }
-    tags['wasmwatch.native_report'] = kind as String;
+    tags['tracebro.native_report'] = kind as String;
     final breadcrumbs = <Breadcrumb>[];
     final sourceCrumbs = _optional(() => _list(scope['breadcrumbs'])) ?? [];
     for (final item
@@ -283,7 +284,7 @@ ErrorEvent? eventFromNativeReport(Object? input,
       if (source.containsKey('email_hash') &&
           (hash is! String || !RegExp(r'^[0-9a-f]{64}$').hasMatch(hash)))
         throw const FormatException();
-      return WasmWatchUser(
+      return TracebroUser(
           id: source.containsKey('id')
               ? _string(source['id'], 256, empty: true)
               : null,
@@ -360,7 +361,7 @@ ErrorEvent? eventFromNativeReport(Object? input,
           'handled': false
         },
         debugMeta: DebugMeta(images: [_fallbackImage(fallbackImage)]),
-        tags: {'wasmwatch.native_report': kind as String});
+        tags: {'tracebro.native_report': kind as String});
   }
 }
 

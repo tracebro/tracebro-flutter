@@ -4,11 +4,11 @@ import 'debug_id.dart';
 
 /// Message for a WASM-built app (debug id injected) that runs as JavaScript.
 const wasmLoaderWarning =
-    'WasmWatch: a WasmWatch debug id is present in the page, but this app is '
+    'Tracebro: a Tracebro debug id is present in the page, but this app is '
     'running as JavaScript, not WebAssembly. Your web/index.html most likely '
     'still uses the legacy `_flutter.loader.loadEntrypoint` bootstrap, which '
     'ignores the WASM build. Replace it with `{{flutter_bootstrap_js}}` (see '
-    '"Migrating an existing Flutter web app" in the WasmWatch '
+    '"Migrating an existing Flutter web app" in the Tracebro '
     'README.md). Errors will not symbolicate against the uploaded '
     '.wasm.map until the app actually runs as WASM.';
 

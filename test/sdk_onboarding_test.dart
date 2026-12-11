@@ -6,22 +6,22 @@ import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wasmwatch/wasmwatch.dart';
+import 'package:tracebro/tracebro.dart';
 
 const dsn = 'https://key@example.com/v1/project';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  tearDown(WasmWatch.close);
+  tearDown(Tracebro.close);
 
-  WasmWatchClient makeClient(
+  TracebroClient makeClient(
     List<ErrorEvent> events, {
     int maximum = 50,
     bool breadcrumbs = true,
     bool handlers = true,
   }) =>
-      WasmWatchClient(
-        WasmWatchOptions(
+      TracebroClient(
+        TracebroOptions(
           dsn: dsn,
           maxBreadcrumbs: maximum,
           capturePrintBreadcrumbs: breadcrumbs,
@@ -42,7 +42,7 @@ void main() {
       final client = makeClient(events);
       final outerZone = Zone.current;
       final captured = Completer<void>();
-      client.options = WasmWatchOptions(
+      client.options = TracebroOptions(
         dsn: dsn,
         beforeSend: (event) {
           events.add(event);
@@ -52,7 +52,7 @@ void main() {
       );
       final previousFlutter = FlutterError.onError;
       final previousPlatform = PlatformDispatcher.instance.onError;
-      await WasmWatch.init(
+      await Tracebro.init(
         dsn: dsn,
         client: client,
         appRunner: () {
@@ -80,12 +80,12 @@ void main() {
 
   test('explicit metadata reaches emitted events', () async {
     final events = <ErrorEvent>[];
-    await WasmWatch.init(
+    await Tracebro.init(
       client: makeClient(events),
       release: '1.2+3',
       environment: 'staging',
       appRunner: () async {
-        await WasmWatch.captureException(StateError('metadata'));
+        await Tracebro.captureException(StateError('metadata'));
       },
     );
     expect(events.single.release, '1.2+3');
@@ -96,7 +96,7 @@ void main() {
     'print, lifecycle and navigation retain the latest bounded breadcrumbs',
     () async {
       final events = <ErrorEvent>[];
-      await WasmWatch.init(
+      await Tracebro.init(
         client: makeClient(events, maximum: 2),
         appRunner: () async {
           print('first');
@@ -104,14 +104,14 @@ void main() {
           WidgetsBinding.instance.handleAppLifecycleStateChanged(
             AppLifecycleState.paused,
           );
-          WasmWatchNavigatorObserver().didPush(
+          TracebroNavigatorObserver().didPush(
             PageRouteBuilder<void>(
               settings: const RouteSettings(name: '/checkout'),
               pageBuilder: (_, __, ___) => const SizedBox(),
             ),
             null,
           );
-          await WasmWatch.captureException(StateError('breadcrumbs'));
+          await Tracebro.captureException(StateError('breadcrumbs'));
         },
       );
       expect(events.single.breadcrumbs.map((b) => b.category), [
@@ -129,11 +129,11 @@ void main() {
     final events = <ErrorEvent>[];
     final output = <String>[];
     await runZoned(
-      () => WasmWatch.init(
+      () => Tracebro.init(
         client: makeClient(events),
         appRunner: () async {
           print('visible output');
-          await WasmWatch.captureException(StateError('print'));
+          await Tracebro.captureException(StateError('print'));
         },
       ),
       zoneSpecification: ZoneSpecification(
@@ -147,7 +147,7 @@ void main() {
   test('automatic integrations can be disabled', () async {
     final previous = FlutterError.onError;
     final events = <ErrorEvent>[];
-    await WasmWatch.init(
+    await Tracebro.init(
       client: makeClient(events, breadcrumbs: false, handlers: false),
       appRunner: () {
         print('disabled');
@@ -157,7 +157,7 @@ void main() {
       },
     );
     expect(FlutterError.onError, same(previous));
-    expect(WasmWatch.hub.scope.breadcrumbs, isEmpty);
+    expect(Tracebro.hub.scope.breadcrumbs, isEmpty);
     WidgetsBinding.instance.handleAppLifecycleStateChanged(
       AppLifecycleState.resumed,
     );
@@ -187,8 +187,8 @@ void main() {
         FlutterError.onError = originalFlutter;
         PlatformDispatcher.instance.onError = originalPlatform;
       });
-      await WasmWatch.init(client: client);
-      await WasmWatch.init(client: client);
+      await Tracebro.init(client: client);
+      await Tracebro.init(client: client);
       FlutterError.onError!(
         FlutterErrorDetails(exception: StateError('framework')),
       );
@@ -203,13 +203,13 @@ void main() {
       expect(events, hasLength(2));
       expect(frameworkCalls, 1);
       expect(platformCalls, 1);
-      await WasmWatch.close();
+      await Tracebro.close();
       expect(FlutterError.onError, same(framework));
       expect(PlatformDispatcher.instance.onError, same(platform));
       WidgetsBinding.instance.handleAppLifecycleStateChanged(
         AppLifecycleState.paused,
       );
-      await WasmWatch.close();
+      await Tracebro.close();
       WidgetsBinding.instance.handleAppLifecycleStateChanged(
         AppLifecycleState.resumed,
       );
@@ -217,7 +217,7 @@ void main() {
   );
 
   test('invalid explicit DSN gives a clear argument error', () async {
-    await expectLater(WasmWatch.init(dsn: 'invalid'), throwsArgumentError);
+    await expectLater(Tracebro.init(dsn: 'invalid'), throwsArgumentError);
   });
 
   group('upload token guard', () {
@@ -241,7 +241,7 @@ void main() {
       var ran = false;
       Object? error;
       try {
-        await WasmWatch.init(dsn: leaked, appRunner: () => ran = true);
+        await Tracebro.init(dsn: leaked, appRunner: () => ran = true);
       } catch (e) {
         error = e;
       }
@@ -257,7 +257,7 @@ void main() {
     var ran = false;
     final messages = <String>[];
     await runZoned(
-      () => WasmWatch.init(
+      () => Tracebro.init(
         appRunner: () {
           ran = true;
         },
@@ -267,7 +267,7 @@ void main() {
       ),
     );
     expect(ran, true);
-    expect(WasmWatch.isInitialized, false);
+    expect(Tracebro.isInitialized, false);
     expect(messages.join(), contains('no DSN configured'));
   });
 }

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:test/test.dart';
-import 'package:wasmwatch/src/utils/exception_type.dart';
+import 'package:tracebro/src/utils/exception_type.dart';
 
 class _CustomError implements Exception {}
 

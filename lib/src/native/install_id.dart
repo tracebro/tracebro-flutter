@@ -2,16 +2,18 @@ import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 
 String? _fallbackInstallId;
+// Persisted; renaming would orphan data written by 0.8.x.
+const _installIdKey = 'wasmwatch_install_id';
 
 /// Shares identity even when preferences are unavailable or session tracking is off.
 Future<String> getInstallId(SharedPreferences? preferences) async {
   try {
-    final stored = preferences?.getString('wasmwatch_install_id');
+    final stored = preferences?.getString(_installIdKey);
     if (stored != null && stored.isNotEmpty) return stored;
   } catch (_) {}
   final id = _fallbackInstallId ??= sessionUuid();
   try {
-    await preferences?.setString('wasmwatch_install_id', id);
+    await preferences?.setString(_installIdKey, id);
   } catch (_) {}
   return id;
 }

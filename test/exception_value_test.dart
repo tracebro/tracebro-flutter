@@ -1,9 +1,9 @@
 import 'package:test/test.dart';
-import 'package:wasmwatch/src/client.dart';
-import 'package:wasmwatch/src/event/error_event.dart';
-import 'package:wasmwatch/src/options.dart';
-import 'package:wasmwatch/src/transport/http_transport.dart';
-import 'package:wasmwatch/src/utils/exception_type.dart';
+import 'package:tracebro/src/client.dart';
+import 'package:tracebro/src/event/error_event.dart';
+import 'package:tracebro/src/options.dart';
+import 'package:tracebro/src/transport/http_transport.dart';
+import 'package:tracebro/src/utils/exception_type.dart';
 
 class _Prefixed implements Exception {
   @override
@@ -90,14 +90,14 @@ void main() {
   group('captureException', () {
     Future<ErrorEvent> capture(Object error, {String? hint}) async {
       ErrorEvent? captured;
-      final options = WasmWatchOptions(
+      final options = TracebroOptions(
         dsn: 'https://key@example.com/1/2',
         beforeSend: (event) {
           captured = event;
           return event;
         },
       );
-      final client = WasmWatchClient(options, transport: _FakeTransport(options.parsedDsn));
+      final client = TracebroClient(options, transport: _FakeTransport(options.parsedDsn));
       await client.captureException(error, hint: hint);
       return captured!;
     }

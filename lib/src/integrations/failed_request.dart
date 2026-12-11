@@ -6,7 +6,7 @@ class _FailedRequest {
   final String url;
 }
 
-final _failedRequests = Expando<_FailedRequest>('wasmwatch.failed_request');
+final _failedRequests = Expando<_FailedRequest>('tracebro.failed_request');
 
 /// Links [error] to the request that produced it, so an event captured later
 /// for that same error object names the request. Dio's `DioException` text,

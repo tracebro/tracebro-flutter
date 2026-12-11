@@ -2,8 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:wasmwatch/src/grouping/normalize.dart' show normalizeMessage;
-import 'package:wasmwatch/wasmwatch.dart';
+import 'package:tracebro/src/grouping/normalize.dart' show normalizeMessage;
+import 'package:tracebro/tracebro.dart';
 
 import '../example/dio_interceptor.dart';
 
@@ -22,7 +22,7 @@ void main() {
     test('capture retains concrete request context; custom template=$custom',
         () async {
       final events = <ErrorEvent>[];
-      final options = WasmWatchOptions(
+      final options = TracebroOptions(
         dsn: 'https://key@example.com/v1/project',
         autoInstallFlutterErrorHandlers: false,
         captureLifecycleBreadcrumbs: false,
@@ -40,8 +40,8 @@ void main() {
           return null;
         },
       );
-      await WasmWatch.init(client: WasmWatchClient(options));
-      addTearDown(WasmWatch.close);
+      await Tracebro.init(client: TracebroClient(options));
+      addTearDown(Tracebro.close);
       final tracker = HttpErrorTracker();
       final uri =
           Uri.parse('https://u:p@api.zeil.com/logo-search/123?q=secret#x');
@@ -71,8 +71,8 @@ void main() {
     late List<ErrorEvent> events;
     setUp(() async {
       events = [];
-      await WasmWatch.init(
-          client: WasmWatchClient(WasmWatchOptions(
+      await Tracebro.init(
+          client: TracebroClient(TracebroOptions(
         dsn: 'https://key@example.com/v1/project',
         autoInstallFlutterErrorHandlers: false,
         captureLifecycleBreadcrumbs: false,
@@ -83,7 +83,7 @@ void main() {
           return null;
         },
       )));
-      addTearDown(WasmWatch.close);
+      addTearDown(Tracebro.close);
     });
 
     DioException bad(String url, int status, {String method = 'GET'}) {
@@ -96,7 +96,7 @@ void main() {
 
     Future<String> value(Object error) async {
       events.clear();
-      await WasmWatch.hub.client.captureException(error);
+      await Tracebro.hub.client.captureException(error);
       return events.single.exceptionValue;
     }
 
@@ -112,15 +112,15 @@ void main() {
     test('a failed request is also sent as a tag for the server to group on',
         () async {
       events.clear();
-      await WasmWatch.hub.client
+      await Tracebro.hub.client
           .captureException(bad('https://api.zeil.com/jobs/7?x=1', 500));
-      await WasmWatch.hub.client.captureException(StateError('plain'));
-      expect(events.first.tags['wasmwatch.request'],
+      await Tracebro.hub.client.captureException(StateError('plain'));
+      expect(events.first.tags['tracebro.request'],
           'GET https://api.zeil.com/jobs/{id}');
-      expect(events.last.tags, isNot(contains('wasmwatch.request')));
-      await WasmWatch.hub.client.captureException(
+      expect(events.last.tags, isNot(contains('tracebro.request')));
+      await Tracebro.hub.client.captureException(
           const HttpRequestException('POST', 'https://api.zeil.com/pay/9?x=1'));
-      expect(events.last.tags['wasmwatch.request'],
+      expect(events.last.tags['tracebro.request'],
           'POST https://api.zeil.com/pay/{id}');
     });
 
@@ -156,9 +156,9 @@ void main() {
 
     test('honours normalizeHttpPath', () async {
       events.clear();
-      await WasmWatch.close();
-      await WasmWatch.init(
-          client: WasmWatchClient(WasmWatchOptions(
+      await Tracebro.close();
+      await Tracebro.init(
+          client: TracebroClient(TracebroOptions(
         dsn: 'https://key@example.com/v1/project',
         autoInstallFlutterErrorHandlers: false,
         captureLifecycleBreadcrumbs: false,
@@ -191,7 +191,7 @@ void main() {
       const http = HttpRequestException('GET', 'https://a.io/x', statusCode: 503);
       expect(await value(http), 'GET https://a.io/x returned 503');
       events.clear();
-      await WasmWatch.hub.client.captureException(bad('https://a.io/x', 500),
+      await Tracebro.hub.client.captureException(bad('https://a.io/x', 500),
           exceptionValueOverride: 'custom');
       expect(events.single.exceptionValue, 'custom');
     });
@@ -217,7 +217,7 @@ void main() {
   });
 
   group('http client', () {
-    Future<void> call(MockClient inner) => WasmWatchHttpClient(inner, tracker)
+    Future<void> call(MockClient inner) => TracebroHttpClient(inner, tracker)
         .get(Uri.parse('https://a.io/x?k=1'));
 
     test('5xx captures an event', () async {
@@ -255,7 +255,7 @@ void main() {
   group('dio interceptor', () {
     Dio dio(HttpClientAdapter adapter) => Dio()
       ..httpClientAdapter = adapter
-      ..interceptors.add(WasmWatchDioInterceptor(tracker: tracker));
+      ..interceptors.add(TracebroDioInterceptor(tracker: tracker));
 
     test('5xx, 4xx and transport failures', () async {
       final d = dio(_Adapter((o) {

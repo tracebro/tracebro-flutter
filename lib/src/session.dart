@@ -19,6 +19,7 @@ class SessionTracker {
   })  : _preferences = preferences,
         _clock = clock ?? DateTime.now;
 
+  // Persisted; renaming these keys would orphan data written by 0.8.x.
   static const sessionKey = 'wasmwatch_session';
   static const previousSessionsKey = 'wasmwatch_previous_sessions';
   static const nativeWaitTimeout = Duration(seconds: 30);

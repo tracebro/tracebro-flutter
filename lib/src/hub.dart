@@ -13,7 +13,7 @@ class Hub {
     };
   }
 
-  final WasmWatchClient client;
+  final TracebroClient client;
   Scope _scope;
   Scope get scope => _scope;
   Future<T> withScope<T>(Future<T> Function(Scope scope) callback) async {

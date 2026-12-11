@@ -3,7 +3,10 @@ import 'package:flutter/foundation.dart';
 import 'debug_id_vm.dart' if (dart.library.js_interop) 'debug_id_web.dart'
     as platform;
 
-const _compileTimeDebugId = String.fromEnvironment('WASMWATCH_DEBUG_ID');
+const _tracebroDebugId = String.fromEnvironment('TRACEBRO_DEBUG_ID');
+const _legacyDebugId = String.fromEnvironment('WASMWATCH_DEBUG_ID');
+const _compileTimeDebugId =
+    _tracebroDebugId != '' ? _tracebroDebugId : _legacyDebugId;
 
 bool get isWasmRuntime => kIsWasm;
 
@@ -11,12 +14,12 @@ bool get isWasmRuntime => kIsWasm;
 /// `bool.fromEnvironment('dart.tool.dart2wasm')`, true only in dart2wasm output.
 bool get wasmRuntime => kIsWasm;
 
-/// True when `window.__WASMWATCH_DEBUG_ID__` was injected into the page.
+/// True when the uploader injected a debug ID into the page.
 /// Works under dart2js and dart2wasm (both have dart:js_interop); false on the VM.
 bool get pageHasDebugId => platform.getWindowDebugId() != null;
 
-/// The build's debug ID, from `--dart-define=WASMWATCH_DEBUG_ID` or the
-/// `window.__WASMWATCH_DEBUG_ID__` global that `upload_sourcemaps` injects into
+/// The build's debug ID, from `--dart-define=TRACEBRO_DEBUG_ID` or the
+/// `window.__TRACEBRO_DEBUG_ID__` global that `upload_sourcemaps` injects into
 /// `index.html`. Named for wasm, but it also answers under dart2js: one upload
 /// registers the wasm and the JS source map under the same ID. Null off the web.
 String? extractWasmDebugId() => resolveWebDebugId(

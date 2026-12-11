@@ -3,7 +3,7 @@ import '../client.dart';
 
 /// Isolate APIs are unavailable in browsers.
 class IsolateErrorIntegration {
-  void install(WasmWatchClient client) {}
+  void install(TracebroClient client) {}
   void close() {}
 
   SendPort get errorPort =>

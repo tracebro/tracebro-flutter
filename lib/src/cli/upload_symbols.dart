@@ -7,10 +7,10 @@ import '../native/aot_identity.dart';
 import 'source_context.dart';
 import 'upload_client.dart';
 
-const uploadSymbolsHelp = '''Upload Flutter mobile debug symbols.
-Usage: dart run wasmwatch:upload_symbols --symbols-dir build/symbols [options]
-       dart run wasmwatch:upload_symbols --android-mapping mapping.txt --mapping-id UUID [options]
-       dart run wasmwatch:upload_symbols --dsym App.framework.dSYM --symbols-dir build/symbols/ios [options]
+const uploadSymbolsHelp = '''Upload Flutter mobile debug symbols to Tracebro.
+Usage: dart run tracebro:upload_symbols --symbols-dir build/symbols [options]
+       dart run tracebro:upload_symbols --android-mapping mapping.txt --mapping-id UUID [options]
+       dart run tracebro:upload_symbols --dsym App.framework.dSYM --symbols-dir build/symbols/ios [options]
   --dsyms-dir DIR            Upload native dSYMs (Flutter requires --flutter-engine)
   --flutter-engine [android|ios] Upload engine once per Flutter version per project; skip ready IDs
   --flutter-bin PATH        Flutter executable (default flutter)
@@ -20,20 +20,21 @@ Usage: dart run wasmwatch:upload_symbols --symbols-dir build/symbols [options]
   --symbols-dir DIR          The --split-debug-info directory (iOS: with --dsym)
   --dsym DIR                 iOS: the build's App.framework.dSYM (not Runner.app.dSYM)
   --android-mapping FILE    Android R8/ProGuard mapping.txt (alone or with --symbols-dir)
-  --mapping-id UUID         WASMWATCH_ANDROID_MAPPING_ID injected into this build
+  --mapping-id UUID         TRACEBRO_ANDROID_MAPPING_ID injected into this build
   --obfuscation-map FILE     Upload the map once per build debug ID
-  --dsn DSN                 SDK DSN (or WASMWATCH_DSN)
-  --upload-token TOKEN      Secret upload token (or WASMWATCH_UPLOAD_TOKEN)
+  --dsn DSN                 SDK DSN (or TRACEBRO_DSN)
+  --upload-token TOKEN      Secret upload token (or TRACEBRO_UPLOAD_TOKEN)
   --upload-token-file FILE  Read the upload token from file
-  --api-key KEY             Deprecated alias (or WASMWATCH_API_KEY)
+  --api-key KEY             Deprecated alias (or TRACEBRO_API_KEY)
   --api-key-file FILE       Read API key from file
-  --project-id ID           Override project (or WASMWATCH_PROJECT_ID)
-  --release RELEASE        Defaults to pubspec name@version (WASMWATCH_RELEASE)
+  --project-id ID           Override project (or TRACEBRO_PROJECT_ID)
+  --release RELEASE        Defaults to pubspec name@version (TRACEBRO_RELEASE)
   --package-root DIR        App directory containing pubspec.yaml
   --dry-run                 List artifacts without network requests
   --timeout-secs SECONDS    Processing timeout (default 300)
   --poll-interval-ms MS     Initial poll interval (default 250)
-  --help                    Show this help''';
+  --help                    Show this help
+Legacy WASMWATCH_ environment variables still work as fallbacks.''';
 
 /// Reads section-backed GNU build-ID notes, without interpreting debug data.
 String elfBuildId(Uint8List bytes) {
@@ -382,9 +383,12 @@ Future<String> runUploadSymbols(List<String> args,
       values[name] = args[i];
     }
   }
-  String? option(String name) =>
-      values[name] ??
-      env['WASMWATCH_${name.replaceAll('-', '_').toUpperCase()}'];
+  String? option(String name) {
+    final suffix = name.replaceAll('-', '_').toUpperCase();
+    final current = env['TRACEBRO_$suffix'];
+    final fallback = env['WASMWATCH_$suffix'];
+    return values[name] ?? (current != null && current.isNotEmpty ? current : fallback);
+  }
   int duration(String name, int fallback) {
     final n = int.tryParse(values[name] ?? '$fallback');
     if (n == null || n < 0)
@@ -398,7 +402,7 @@ Future<String> runUploadSymbols(List<String> args,
     if (path == null) return value;
     if (value != null)
       throw FormatException(
-          '--$name-file conflicts with --$name/WASMWATCH_${name.replaceAll('-', '_').toUpperCase()}');
+          '--$name-file conflicts with --$name/TRACEBRO_${name.replaceAll('-', '_').toUpperCase()}');
     try {
       return File(path)
           .readAsStringSync()
@@ -573,7 +577,7 @@ Future<String> runUploadSymbols(List<String> args,
   final dsn = option('dsn');
   final dryRun = switches.contains('dry-run');
   if (!dryRun && dsn == null)
-    throw const FormatException('provide --dsn or WASMWATCH_DSN');
+    throw const FormatException('provide --dsn or TRACEBRO_DSN');
   var release = option('release');
   if (release == null) {
     // Symbols are often written outside the app (CI artifacts); fall back to
@@ -757,7 +761,7 @@ Future<String> runUploadSymbols(List<String> args,
                 Uri.parse(
                     'https://storage.googleapis.com/flutter_infra_release/flutter/'));
         final temporary =
-            Directory.systemTemp.createTempSync('wasmwatch-engine-');
+            Directory.systemTemp.createTempSync('tracebro-engine-');
         try {
           final file = await extractFlutterLibrary(zip, temporary);
           await uploadEngine(file, label, 'elf');

@@ -6,10 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:wasmwatch/native_bridge.dart';
-import 'package:wasmwatch/src/native/native_scope.dart';
-import 'package:wasmwatch/src/session.dart';
-import 'package:wasmwatch/wasmwatch.dart';
+import 'package:tracebro/native_bridge.dart';
+import 'package:tracebro/src/native/native_scope.dart';
+import 'package:tracebro/src/session.dart';
+import 'package:tracebro/tracebro.dart';
 
 class FakeBridge extends NativeCrashBridge {
   final starts = <Map<String, Object?>>[];
@@ -78,16 +78,16 @@ void main() {
     NativeCrashBridge.reset();
   });
   tearDown(() async {
-    await WasmWatch.close();
+    await Tracebro.close();
     NativeCrashBridge.reset();
     debugDefaultTargetPlatformOverride = null;
   });
-  WasmWatchClient client(
+  TracebroClient client(
       {bool sessions = false,
       OfflineBuffer? buffer,
       BeforeSend? beforeSend,
       Future<http.Response> Function(http.Request)? send}) {
-    final config = WasmWatchOptions(
+    final config = TracebroOptions(
         dsn: 'http://key@localhost/v1/1',
         release: 'current-build',
         environment: 'test',
@@ -96,7 +96,7 @@ void main() {
         autoInstallFlutterErrorHandlers: false,
         maxRetries: 0,
         beforeSend: beforeSend);
-    return WasmWatchClient(config,
+    return TracebroClient(config,
         offlineBuffer: buffer,
         transport: HttpTransport(config.parsedDsn,
             maxRetries: 0,
@@ -113,7 +113,7 @@ void main() {
     ]) {
       final bridge = FakeBridge();
       NativeCrashBridge.instance = bridge;
-      final config = WasmWatchOptions(
+      final config = TracebroOptions(
         dsn: 'http://key@localhost/v1/1',
         appHangTimeout: timeout,
         trackSessions: false,
@@ -121,13 +121,13 @@ void main() {
         autoInstallFlutterErrorHandlers: false,
       ).resolved();
       expect(config.appHangTimeout, timeout);
-      await WasmWatch.init(options: config);
+      await Tracebro.init(options: config);
       expect(
           bridge.starts.single['app_hang_timeout_ms'], timeout.inMilliseconds);
-      await WasmWatch.close();
+      await Tracebro.close();
     }
     expect(
-        const WasmWatchOptions(dsn: 'http://key@localhost/v1/1').appHangTimeout,
+        const TracebroOptions(dsn: 'http://key@localhost/v1/1').appHangTimeout,
         const Duration(seconds: 2));
   });
 
@@ -159,7 +159,7 @@ void main() {
     };
     NativeCrashBridge.instance = bridge;
     final active = client(sessions: true);
-    await WasmWatch.init(client: active);
+    await Tracebro.init(client: active);
     await settle();
     expect(bridge.starts.single['install_id'],
         prefs.getString(SessionTracker.installIdKey));
@@ -175,15 +175,15 @@ void main() {
       () async {
     final bridge = FakeBridge();
     NativeCrashBridge.instance = bridge;
-    await WasmWatch.init(client: client());
+    await Tracebro.init(client: client());
     final prefs = await SharedPreferences.getInstance();
     expect(bridge.starts.single['install_id'],
         prefs.getString(SessionTracker.installIdKey));
     expect(prefs.getString(SessionTracker.sessionKey), isNull);
-    await WasmWatch.init(client: client());
+    await Tracebro.init(client: client());
     expect(bridge.starts[0]['install_id'], bridge.starts[1]['install_id']);
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
-    await WasmWatch.init(client: client());
+    await Tracebro.init(client: client());
     expect(bridge.starts, hasLength(2));
   });
   test(
@@ -193,18 +193,18 @@ void main() {
     NativeCrashBridge.instance = bridge;
     bridge.onStart = () => Future.error(StateError('start failed'));
     bridge.onScope = (_) => Future.error(StateError('scope failed'));
-    await WasmWatch.init(client: client());
+    await Tracebro.init(client: client());
     bridge.onStart = () => Completer<List<Map<String, Object?>>>().future;
     final watch = Stopwatch()..start();
-    await WasmWatch.init(client: client());
+    await Tracebro.init(client: client());
     expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
     await settle();
     bridge.onStart = null;
     bridge.reports = [report()];
     bridge.failAck = true;
-    await WasmWatch.init(client: client());
+    await Tracebro.init(client: client());
     await settle();
-    expect(WasmWatch.isInitialized, true);
+    expect(Tracebro.isInitialized, true);
   });
   Future<String> seedPrevious({bool background = false}) async {
     final prefs = await SharedPreferences.getInstance();
@@ -255,7 +255,7 @@ void main() {
           wires.add(request.body);
           return http.Response('', 202);
         });
-    await WasmWatch.init(client: active);
+    await Tracebro.init(client: active);
     await settle();
     final exitWires = wires
         .where((wire) =>
@@ -291,7 +291,7 @@ void main() {
       var response = status;
       final active = client(
           buffer: buffer, send: (_) async => http.Response('', response));
-      await WasmWatch.init(client: active);
+      await Tracebro.init(client: active);
       await settle();
       final completed =
           status < 300 || (status >= 400 && status < 500 && status != 429);
@@ -321,7 +321,7 @@ void main() {
     final bridge = FakeBridge()..reports = [report, empty];
     NativeCrashBridge.instance = bridge;
     var sends = 0;
-    await WasmWatch.init(client: client(send: (_) async {
+    await Tracebro.init(client: client(send: (_) async {
       sends++;
       return http.Response('', 202);
     }));
@@ -339,7 +339,7 @@ void main() {
     final bridge = FakeBridge();
     NativeCrashBridge.instance = bridge;
     final wires = <String>[];
-    await WasmWatch.init(
+    await Tracebro.init(
         client: client(
             sessions: true,
             send: (request) async {
@@ -362,7 +362,7 @@ void main() {
     expect(sessionUpdates(wires, sid).single['status'], 'crashed');
     expect(bridge.acknowledgements, unorderedEquals([native['id'], 'metrics']));
     final count = bridge.starts.length;
-    await WasmWatch.close();
+    await Tracebro.close();
     bridge.available.add(null);
     await settle();
     expect(bridge.starts.length, count);
@@ -380,7 +380,7 @@ void main() {
     NativeCrashBridge.instance = bridge;
     final hung = Completer<void>();
     final wires = <String>[];
-    await WasmWatch.init(
+    await Tracebro.init(
         client: client(
             sessions: true,
             beforeSend: (event) async {
@@ -427,14 +427,14 @@ void main() {
           wires.add(request.body);
           return http.Response('', 200);
         });
-    await WasmWatch.init(client: active);
+    await Tracebro.init(client: active);
     await tester.pump();
     expect(sessionUpdates(wires, sid), isEmpty);
     await tester.pump(const Duration(seconds: 30));
     await active.sessionTracker!.pending;
     await tester.pump();
     expect(sessionUpdates(wires, sid).single['status'], 'abnormal');
-    await WasmWatch.close();
+    await Tracebro.close();
     unawaited(bridge.available.close());
     debugDefaultTargetPlatformOverride = null;
   });
@@ -452,7 +452,7 @@ void main() {
           wires.add(request.body);
           return http.Response('', 200);
         });
-    await WasmWatch.init(client: active);
+    await Tracebro.init(client: active);
     await settle();
     expect(gate.isCompleted, false);
     expect(active.sessionTracker!.context!['id'], isNot(sid));
@@ -486,7 +486,7 @@ void main() {
               wires.add(request.body);
               return http.Response('', 200);
             });
-        await WasmWatch.init(client: active);
+        await Tracebro.init(client: active);
         await tester.pump();
         expect(sessionUpdates(wires, sid), isEmpty);
         if (failure == 'error') {
@@ -510,7 +510,7 @@ void main() {
           expect(sessionUpdates(wires, sid), hasLength(1));
           expect(bridge.acknowledgements, [native['id']]);
         }
-        await WasmWatch.close();
+        await Tracebro.close();
         debugDefaultTargetPlatformOverride = null;
       });
     }
@@ -523,13 +523,13 @@ void main() {
       ..onStart = () => Completer<List<Map<String, Object?>>>().future;
     NativeCrashBridge.instance = bridge;
     final first = client(sessions: true);
-    await WasmWatch.init(client: first);
+    await Tracebro.init(client: first);
     final currentSid = first.sessionTracker!.context!['id'] as String;
     final prefs = await SharedPreferences.getInstance();
     final killedState = {
       for (final key in prefs.getKeys()) key: prefs.get(key)!
     };
-    await WasmWatch.close();
+    await Tracebro.close();
     // A process kill leaves storage exactly as it was during the wait.
     SharedPreferences.setMockInitialValues(killedState);
     final native = report()..['kind'] = 'native_crash';
@@ -537,13 +537,13 @@ void main() {
     bridge.onStart = null;
     bridge.reports = [native];
     final wires = <String>[];
-    WasmWatchClient next() => client(
+    TracebroClient next() => client(
         sessions: true,
         send: (request) async {
           wires.add(request.body);
           return http.Response('', 200);
         });
-    await WasmWatch.init(client: next());
+    await Tracebro.init(client: next());
     await settle();
     expect(sessionUpdates(wires, sid).single['status'], 'crashed');
     expect(sessionUpdates(wires, currentSid).single['status'], 'abnormal');
@@ -551,7 +551,7 @@ void main() {
         (await SharedPreferences.getInstance())
             .getString(SessionTracker.previousSessionsKey),
         isNull);
-    await WasmWatch.init(client: next());
+    await Tracebro.init(client: next());
     await settle();
     expect(sessionUpdates(wires, sid), hasLength(1));
     expect(sessionUpdates(wires, currentSid), hasLength(1));
@@ -578,7 +578,7 @@ void main() {
         send: (request) => request.body.contains('"type":"event"')
             ? gate.future
             : Future.value(http.Response('', 200)));
-    await WasmWatch.init(client: active);
+    await Tracebro.init(client: active);
     await settle();
     expect(beforeSends, 1);
     expect(bridge.acknowledgements, [native['id']]);
@@ -590,7 +590,7 @@ void main() {
     gate.complete(http.Response('', 200));
     await settle();
     expect(await buffer.pending(), isEmpty);
-    await WasmWatch.init(client: active);
+    await Tracebro.init(client: active);
     await settle();
     expect(beforeSends, 1);
   });
@@ -600,14 +600,14 @@ void main() {
     final native = report();
     final bridge = FakeBridge()..onStart = () => gate.future;
     NativeCrashBridge.instance = bridge;
-    await WasmWatch.init(client: client());
-    await WasmWatch.close();
+    await Tracebro.init(client: client());
+    await Tracebro.close();
     gate.complete([native]);
     await settle();
     expect(bridge.acknowledgements, isEmpty);
     bridge.onStart = null;
     bridge.reports = [native];
-    await WasmWatch.init(client: client());
+    await Tracebro.init(client: client());
     await settle();
     expect(bridge.acknowledgements, [native['id']]);
   });
@@ -619,7 +619,7 @@ void main() {
     final bridge = FakeBridge()..reports = [unknown, malformed];
     NativeCrashBridge.instance = bridge;
     final captured = <ErrorEvent>[];
-    await WasmWatch.init(client: client(beforeSend: (event) {
+    await Tracebro.init(client: client(beforeSend: (event) {
       captured.add(event);
       return event;
     }));
@@ -635,12 +635,12 @@ void main() {
     final malformed = report()..['exception'] = {};
     final dropped = report();
     bridge.reports = [malformed, dropped];
-    await WasmWatch.init(client: client(beforeSend: (_) => null));
+    await Tracebro.init(client: client(beforeSend: (_) => null));
     await settle();
     expect(bridge.acknowledgements, [malformed['id'], dropped['id']]);
     final failed = report();
     bridge.reports = [failed];
-    await WasmWatch.init(
+    await Tracebro.init(
         client: client(send: (_) async => http.Response('', 500)));
     await settle();
     expect(bridge.acknowledgements, isNot(contains(failed['id'])));
@@ -650,7 +650,7 @@ void main() {
       final bridge = FakeBridge()..reports = [report()];
       NativeCrashBridge.instance = bridge;
       final gate = Completer<http.Response>();
-      await WasmWatch.init(client: client(send: (_) => gate.future));
+      await Tracebro.init(client: client(send: (_) => gate.future));
       await settle();
       expect(bridge.acknowledgements, isEmpty);
       gate.complete(http.Response('', status));
@@ -669,7 +669,7 @@ void main() {
       final bridge = FakeBridge()..reports = [report()];
       NativeCrashBridge.instance = bridge;
       final gate = Completer<http.Response>();
-      await WasmWatch.init(
+      await Tracebro.init(
           client: client(buffer: buffer, send: (_) => gate.future));
       await settle();
       expect(bridge.acknowledgements, isEmpty);
@@ -686,20 +686,20 @@ void main() {
         'user@example.com';
     NativeCrashBridge.instance = bridge;
     final wires = <String>[];
-    await WasmWatch.init(client: client(send: (request) async {
+    await Tracebro.init(client: client(send: (request) async {
       wires.add(request.body);
       return http.Response('', 200);
     }));
     await settle();
     expect(wires.single, isNot(contains('user@example.com')));
-    final config = WasmWatchOptions(
+    final config = TracebroOptions(
         dsn: 'http://key@localhost/v1/1',
         release: 'build',
         trackSessions: false,
         protectionBypass: false,
         autoInstallFlutterErrorHandlers: false,
         captureLifecycleBreadcrumbs: false);
-    final limited = WasmWatchClient(config,
+    final limited = TracebroClient(config,
         rateLimiter: RateLimiter(maximumPerMinute: 0),
         transport:
             HttpTransport(config.parsedDsn, client: MockClient((_) async {
@@ -728,7 +728,7 @@ void main() {
     sync.update(sessionBegin: true);
     expect(bridge.scopes, hasLength(1));
     scope.tags['direct'] = 'one';
-    scope.user = const WasmWatchUser(id: 'user');
+    scope.user = const TracebroUser(id: 'user');
     scope.breadcrumbs.add(Breadcrumb(
         category: 'test', message: 'last', timestamp: DateTime.utc(2026)));
     scope.tags['direct'] = 'last';
@@ -773,7 +773,9 @@ void main() {
     expect(utf8.encode(jsonEncode(snapshot)).length, lessThan(60 * 1024));
     expect((snapshot['breadcrumbs'] as List).last['message'],
         scope.breadcrumbs.last.message);
-    const mapping = String.fromEnvironment('WASMWATCH_ANDROID_MAPPING_ID');
+    const tracebroMapping = String.fromEnvironment('TRACEBRO_ANDROID_MAPPING_ID');
+    const legacyMapping = String.fromEnvironment('WASMWATCH_ANDROID_MAPPING_ID');
+    const mapping = tracebroMapping != '' ? tracebroMapping : legacyMapping;
     expect(snapshot['android_mapping_id'], mapping.isEmpty ? null : mapping);
     sid = 'second';
     sync.update(sessionBegin: true);
@@ -788,7 +790,7 @@ void main() {
     var changes = 0;
     hub.onScopeChanged = () => changes++;
     hub.scope.setTag('k', 'v');
-    hub.scope.user = const WasmWatchUser(id: 'a');
+    hub.scope.user = const TracebroUser(id: 'a');
     hub.scope.addBreadcrumb(const Breadcrumb(category: 'ui', message: 'x'));
     expect(changes, greaterThanOrEqualTo(3));
     await hub.withScope((scope) async {

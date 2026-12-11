@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wasmwatch/wasmwatch.dart';
+import 'package:tracebro/tracebro.dart';
 
 void main() {
   test('fresh binding and runApp share the SDK guarded zone', () async {
@@ -12,9 +12,9 @@ void main() {
     final previous = FlutterError.onError;
     FlutterError.onError = errors.add;
     try {
-      await WasmWatch.init(
+      await Tracebro.init(
         dsn: 'https://key@example.com/v1/project',
-        client: WasmWatchClient(const WasmWatchOptions(
+        client: TracebroClient(const TracebroOptions(
           dsn: 'https://key@example.com/v1/project',
         )),
         appRunner: () {
@@ -27,7 +27,7 @@ void main() {
       expect(ran, true);
       expect(errors, isEmpty);
     } finally {
-      await WasmWatch.close();
+      await Tracebro.close();
       FlutterError.onError = previous;
     }
   });

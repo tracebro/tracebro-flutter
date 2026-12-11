@@ -2,12 +2,12 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:wasmwatch/wasmwatch.dart';
+import 'package:tracebro/tracebro.dart';
 import 'offline_buffer_test.dart' show MemoryStorage;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const options = WasmWatchOptions(
+  const options = TracebroOptions(
     dsn: 'http://key@localhost/api/v1/1',
     autoInstallFlutterErrorHandlers: false,
     captureLifecycleBreadcrumbs: false,
@@ -15,12 +15,12 @@ void main() {
     trackSessions: false,
   );
 
-  WasmWatchClient client(OfflineStorage storage,
+  TracebroClient client(OfflineStorage storage,
       Future<http.Response> Function(http.Request) handler) {
     final transport = HttpTransport(options.parsedDsn,
         delay: (_) async {}, jitter: () => 0, client: MockClient(handler));
     addTearDown(transport.close);
-    return WasmWatchClient(options,
+    return TracebroClient(options,
         transport: transport, offlineBuffer: OfflineBuffer(storage));
   }
 
@@ -49,11 +49,11 @@ void main() {
       replayCalls++;
       return Completer<http.Response>().future; // the network is stalled
     });
-    final previous = WasmWatch.startupFlushBudget;
-    WasmWatch.startupFlushBudget = const Duration(milliseconds: 100);
-    addTearDown(() => WasmWatch.startupFlushBudget = previous);
-    addTearDown(WasmWatch.close);
-    await WasmWatch.init(options: options, client: restarted)
+    final previous = Tracebro.startupFlushBudget;
+    Tracebro.startupFlushBudget = const Duration(milliseconds: 100);
+    addTearDown(() => Tracebro.startupFlushBudget = previous);
+    addTearDown(Tracebro.close);
+    await Tracebro.init(options: options, client: restarted)
         .timeout(const Duration(seconds: 5));
     expect(replayCalls, 1); // it did start replaying; it just did not wait
   });
@@ -75,8 +75,8 @@ void main() {
       delivered.add(request.body);
       return http.Response('', 202);
     });
-    addTearDown(WasmWatch.close);
-    await WasmWatch.init(options: options, client: restarted);
+    addTearDown(Tracebro.close);
+    await Tracebro.init(options: options, client: restarted);
     await restarted.flushOffline();
     expect(delivered, [envelope]);
     expect(await restarted.offlineBuffer!.pending(), isEmpty);
@@ -99,8 +99,8 @@ void main() {
       delivered.add(request.body);
       return http.Response('', 200);
     });
-    addTearDown(WasmWatch.close);
-    await WasmWatch.init(options: options, client: restarted);
+    addTearDown(Tracebro.close);
+    await Tracebro.init(options: options, client: restarted);
     await restarted.flushOffline();
     expect(delivered, ['interrupted replay']);
     expect(await restarted.offlineBuffer!.pending(), isEmpty);

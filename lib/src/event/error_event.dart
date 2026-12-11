@@ -41,7 +41,7 @@ class ErrorEvent {
   final Map<String, Object?> contexts;
   final Map<String, String> tags;
   final Map<String, Object?> extra;
-  final WasmWatchUser? user;
+  final TracebroUser? user;
   final SeverityLevel level;
   final String? fingerprint;
 

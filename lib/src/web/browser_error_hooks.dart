@@ -22,11 +22,11 @@ external JSString _stringify(JSAny? value);
 class BrowserErrorHooks {
   JSFunction? _errorListener;
   JSFunction? _rejectionListener;
-  WasmWatchClient? _client;
+  TracebroClient? _client;
   bool _handling = false;
   static bool _warnedMissingHelper = false;
 
-  void install(WasmWatchClient client) {
+  void install(TracebroClient client) {
     if (_client != null) return;
     _client = client;
     if (client.options.captureBrowserErrors) {
@@ -61,7 +61,7 @@ class BrowserErrorHooks {
   }
 
   void _guard(void Function() body) {
-    if (_handling || _client == null || WasmWatchClient.isInternalCapture)
+    if (_handling || _client == null || TracebroClient.isInternalCapture)
       return;
     _handling = true;
     try {
@@ -87,7 +87,7 @@ class BrowserErrorHooks {
             'handled': false
           },
           tags: {
-            'wasmwatch.unwrapped': 'true'
+            'tracebro.unwrapped': 'true'
           }).then<void>((_) {},
           onError: (Object error, StackTrace stack) =>
               client.suppressInternalError(error, stack));
@@ -104,7 +104,7 @@ class BrowserErrorHooks {
                   jsStack ?? _locationStack(filename, line, column)),
               browserCapture: true,
               mechanism: {'type': mechanism, 'handled': false},
-              tags: {'wasmwatch.unwrapped': 'true'},
+              tags: {'tracebro.unwrapped': 'true'},
               contexts: _errorLocation(filename, line, column))
           .then<void>((_) {},
               onError: (Object error, StackTrace stack) =>
@@ -118,7 +118,7 @@ class BrowserErrorHooks {
         !_warnedMissingHelper) {
       _warnedMissingHelper = true;
       debugPrint(
-          'WasmWatch: missing __wasmwatchRethrow helper; run the uploader to inject it.');
+          'Tracebro: missing __tracebroRethrow helper; run the uploader to inject it.');
     }
     var name = 'Error';
     var message = fallback ?? _safeString(reason);
@@ -164,7 +164,7 @@ class BrowserErrorHooks {
       trimRecursion: overflow,
       mechanism: {'type': mechanism, 'handled': false},
       tags: {
-        if (opaqueWasm) 'wasmwatch.unwrapped': 'false',
+        if (opaqueWasm) 'tracebro.unwrapped': 'false',
         'mechanism.type': mechanism,
         'handled': 'false',
         if (overflow) 'wasm.trap': 'stack_overflow',

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wasmwatch/wasmwatch.dart';
-import 'package:wasmwatch/src/integrations/device_context.dart';
-import 'package:wasmwatch/src/integrations/device_context_stub.dart' as stub;
+import 'package:tracebro/tracebro.dart';
+import 'package:tracebro/src/integrations/device_context.dart';
+import 'package:tracebro/src/integrations/device_context_stub.dart' as stub;
 
 void main() {
   test(
@@ -102,8 +102,8 @@ void main() {
               'view.pixel_ratio': 3,
             }[path]);
     ErrorEvent? captured;
-    final client = WasmWatchClient(
-        WasmWatchOptions(
+    final client = TracebroClient(
+        TracebroOptions(
           dsn: 'http://key@localhost/api/v1/1',
           beforeSend: (event) {
             captured = event;
@@ -128,8 +128,8 @@ void main() {
         captured!.contexts['device'], {'type': 'custom', 'model': 'My device'});
     expect(captured!.tags['os'], 'explicit tag');
     expect(captured!.tags['device.type'], 'custom');
-    final disabled = WasmWatchClient(
-        WasmWatchOptions(
+    final disabled = TracebroClient(
+        TracebroOptions(
           dsn: 'http://key@localhost/api/v1/1',
           sendDefaultContext: false,
           beforeSend: (event) {

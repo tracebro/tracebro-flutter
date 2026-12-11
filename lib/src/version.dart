@@ -1,1 +1,1 @@
-const wasmwatchSdkVersion = '0.8.5';
+const tracebroSdkVersion = '0.9.0';

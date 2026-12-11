@@ -95,7 +95,10 @@ class RawStackFrame {
         inApp: !sourceFile.startsWith('dart:') &&
             !sourceFile.startsWith('package:flutter/') &&
             !sourceFile.startsWith('package:flutter_test/') &&
-            !sourceFile.startsWith('package:wasmwatch/'),
+            !sourceFile.startsWith('package:tracebro/') &&
+            !sourceFile.startsWith('package:tracebro_native/') &&
+            !sourceFile.startsWith('package:wasmwatch/') &&
+            !sourceFile.startsWith('package:wasmwatch_native/'),
       );
 
   factory RawStackFrame.raw({required String rawLine}) =>

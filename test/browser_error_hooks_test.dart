@@ -6,9 +6,9 @@ import 'dart:js_interop_unsafe';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:web/web.dart' as web;
-import 'package:wasmwatch/wasmwatch.dart';
-import 'package:wasmwatch/src/web/browser_error_hooks.dart';
-import 'package:wasmwatch/src/grouping/normalize.dart';
+import 'package:tracebro/tracebro.dart';
+import 'package:tracebro/src/web/browser_error_hooks.dart';
+import 'package:tracebro/src/grouping/normalize.dart';
 
 @JS('WebAssembly.Tag')
 extension type NativeTag._(JSObject _) implements JSObject {
@@ -17,11 +17,17 @@ extension type NativeTag._(JSObject _) implements JSObject {
 @JS('WebAssembly.Exception')
 extension type NativeWasmException._(JSObject _) implements JSObject {
   external factory NativeWasmException(JSObject tag, JSArray<JSAny?> values);
-  external set stack(String value);
+
+  // Some engines expose an inherited getter without a setter.
+  void setTestStack(String value) =>
+      defineProperty(this, 'stack', {'value': value}.jsify() as JSObject);
 }
-@JS('window.__wasmwatchRethrow')
+@JS('Object.defineProperty')
+external void defineProperty(JSObject object, String name, JSObject descriptor);
+
+@JS('window.__tracebroRethrow')
 external set rethrowHelper(JSFunction? value);
-@JS('window.__wasmwatchRethrow')
+@JS('window.__tracebroRethrow')
 external JSFunction? get rethrowHelper;
 
 @JS('Object.create')
@@ -40,7 +46,7 @@ extension type NativeRangeError._(JSObject _) implements JSObject {
 }
 
 class FailingTransport extends HttpTransport {
-  FailingTransport(WasmWatchOptions options, this.failure, this.failureStack)
+  FailingTransport(TracebroOptions options, this.failure, this.failureStack)
       : super(options.parsedDsn);
   final Object failure;
   final StackTrace failureStack;
@@ -54,16 +60,16 @@ class FailingTransport extends HttpTransport {
 
 void main() {
   final events = <ErrorEvent>[];
-  late WasmWatchClient client;
+  late TracebroClient client;
   late BrowserErrorHooks hooks;
 
-  WasmWatchClient makeClient(
+  TracebroClient makeClient(
           {bool errors = true,
           bool rejections = true,
           bool ignore = true,
           BeforeSend? beforeSend}) =>
-      WasmWatchClient(
-        WasmWatchOptions(
+      TracebroClient(
+        TracebroOptions(
             dsn: 'https://key@example.com/v1/project',
             captureBrowserErrors: errors,
             captureUnhandledRejections: rejections,
@@ -110,7 +116,7 @@ void main() {
   tearDown(() async {
     hooks.close();
     client.transport.close();
-    await WasmWatch.close();
+    await Tracebro.close();
   });
 
   test('opaque wasm fallback names, tags and templates route for both hooks',
@@ -123,7 +129,7 @@ void main() {
       expect(events.single.exceptionType, 'WebAssembly.Exception');
       expect(events.single.exceptionValue,
           'Dart exception escaped to JavaScript (not unwrapped)');
-      expect(events.single.tags['wasmwatch.unwrapped'], 'false');
+      expect(events.single.tags['tracebro.unwrapped'], 'false');
       expect(events.single.mechanism!['type'], mechanism);
       expect(events.single.contexts['route'],
           {'path': templatePath(web.window.location.pathname)});
@@ -148,7 +154,7 @@ void main() {
     addTearDown(() => rethrowHelper = previous);
     final tag = NativeTag({'parameters': <String>[]}.jsify() as JSObject);
     final exception = NativeWasmException(tag, <JSAny?>[].toJS)
-      ..stack = 'opaque engine stack evidence';
+      ..setTestStack('opaque engine stack evidence');
     reject(exception);
     expect(events.single.extra['wasm_exception_stack'],
         'opaque engine stack evidence');
@@ -160,7 +166,7 @@ void main() {
     addTearDown(() => rethrowHelper = previous);
     final tag = NativeTag({'parameters': <String>[]}.jsify() as JSObject);
     final exception = NativeWasmException(tag, <JSAny?>[].toJS)
-      ..stack = '    at work (main.dart.wasm:wasm-function[42]:0xff)';
+      ..setTestStack('    at work (main.dart.wasm:wasm-function[42]:0xff)');
     reject(exception);
     expect(events.single.frames.single.functionIndex, 42);
     expect(events.single.extra.containsKey('wasm_exception_stack'), isFalse);
@@ -169,7 +175,7 @@ void main() {
   test('foreign wasm tag stays fallback even when helper exists', () {
     final previous = rethrowHelper;
     final script = web.HTMLScriptElement()
-      ..text = 'window.__wasmwatchRethrow=function(e){throw e};';
+      ..text = 'window.__tracebroRethrow=function(e){throw e};';
     web.document.head!.appendChild(script);
     addTearDown(() {
       rethrowHelper = previous;
@@ -178,13 +184,13 @@ void main() {
     final tag = NativeTag({'parameters': <String>[]}.jsify() as JSObject);
     reject(NativeWasmException(tag, <JSAny?>[].toJS));
     expect(events.single.exceptionType, 'WebAssembly.Exception');
-    expect(events.single.tags['wasmwatch.unwrapped'], 'false');
+    expect(events.single.tags['tracebro.unwrapped'], 'false');
   });
 
   test('fresh native errors share the production loop guard', () async {
     hooks.close();
     client.transport.close();
-    client = WasmWatchClient(WasmWatchOptions(
+    client = TracebroClient(TracebroOptions(
         dsn: 'https://key@example.com/v1/project',
         protectionBypass: false,
         beforeSend: (event) {
@@ -271,7 +277,7 @@ void main() {
     expect(events, hasLength(1));
     expect(events.single.exceptionType, 'StateError');
     expect(events.single.exceptionValue, contains('no element'));
-    expect(events.single.tags['wasmwatch.unwrapped'], 'true');
+    expect(events.single.tags['tracebro.unwrapped'], 'true');
     expect(
         events.single.mechanism, {'type': 'window.onerror', 'handled': false});
     expect(events.single.frames.single.line, 1);
@@ -336,11 +342,11 @@ void main() {
   test('a throwing transport does not start an error feedback loop', () async {
     hooks.close();
     client.transport.close();
-    const options = WasmWatchOptions(dsn: 'https://key@example.com/v1/project');
+    const options = TracebroOptions(dsn: 'https://key@example.com/v1/project');
     final failure = Exception('network failure');
     final stack = StackTrace.fromString('    at send (sdk.js:1:2)');
     final transport = FailingTransport(options, failure, stack);
-    client = WasmWatchClient(options, transport: transport);
+    client = TracebroClient(options, transport: transport);
     hooks.install(client);
     dispatchError('application error');
     await Future<void>.delayed(Duration.zero);
@@ -351,27 +357,27 @@ void main() {
   test('reinitialization replaces listeners without closing a reused client',
       () async {
     hooks.close();
-    await WasmWatch.init(options: client.options, client: client);
-    await WasmWatch.init(options: client.options, client: client);
+    await Tracebro.init(options: client.options, client: client);
+    await Tracebro.init(options: client.options, client: client);
     dispatchError('once');
     expect(events, hasLength(1));
     final next = makeClient();
-    await WasmWatch.init(options: next.options, client: next);
+    await Tracebro.init(options: next.options, client: next);
     dispatchError('next');
     expect(events, hasLength(2));
-    expect(WasmWatch.hub.client, same(next));
+    expect(Tracebro.hub.client, same(next));
   });
 
-  test('WasmWatch init installs hooks and close removes both listeners',
+  test('Tracebro init installs hooks and close removes both listeners',
       () async {
     hooks.close();
-    await WasmWatch.init(options: client.options, client: client);
+    await Tracebro.init(options: client.options, client: client);
     dispatchError('installed');
     expect(events, hasLength(1));
-    await WasmWatch.close();
+    await Tracebro.close();
     dispatchError('after close');
     reject('after close'.toJS);
     expect(events, hasLength(1));
-    await WasmWatch.close();
+    await Tracebro.close();
   });
 }

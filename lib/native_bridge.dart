@@ -1,4 +1,4 @@
-/// Registration interface for optional native capture plugins.
+/// Registration interface used by the optional `tracebro_native` plugin.
 library;
 
 export 'src/native/native_bridge.dart';

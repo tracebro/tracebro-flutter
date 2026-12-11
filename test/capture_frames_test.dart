@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wasmwatch/wasmwatch.dart';
+import 'package:tracebro/tracebro.dart';
 
 void main() {
   ErrorEvent event({List<RawStackFrame> captureFrames = const []}) => ErrorEvent(

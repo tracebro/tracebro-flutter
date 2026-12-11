@@ -6,31 +6,31 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:wasmwatch/src/session.dart';
-import 'package:wasmwatch/wasmwatch.dart';
+import 'package:tracebro/src/session.dart';
+import 'package:tracebro/tracebro.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
   tearDown(() async {
-    await WasmWatch.close();
+    await Tracebro.close();
     debugDefaultTargetPlatformOverride = null;
   });
 
   test('sessions default to mobile and explicit options survive resolution',
       () {
-    const options = WasmWatchOptions(dsn: 'http://key@localhost/v1/1');
+    const options = TracebroOptions(dsn: 'http://key@localhost/v1/1');
     for (final platform in TargetPlatform.values) {
       debugDefaultTargetPlatformOverride = platform;
       expect(options.resolved().trackSessions,
           platform == TargetPlatform.android || platform == TargetPlatform.iOS);
       expect(
-          const WasmWatchOptions(dsn: '', trackSessions: false)
+          const TracebroOptions(dsn: '', trackSessions: false)
               .resolved()
               .trackSessions,
           false);
       expect(
-          const WasmWatchOptions(dsn: '', trackSessions: true)
+          const TracebroOptions(dsn: '', trackSessions: true)
               .resolved()
               .trackSessions,
           true);
@@ -232,7 +232,7 @@ void main() {
         'errored');
   });
 
-  const options = WasmWatchOptions(
+  const options = TracebroOptions(
     dsn: 'http://key@localhost/v1/1',
     release: '1.0',
     environment: 'test',
@@ -242,14 +242,14 @@ void main() {
     autoInstallFlutterErrorHandlers: false,
   );
 
-  Future<WasmWatchClient> client(
+  Future<TracebroClient> client(
       Future<http.Response> Function(http.Request) handler,
-      {WasmWatchOptions config = options}) async {
+      {TracebroOptions config = options}) async {
     final preferences = await SharedPreferences.getInstance();
     final transport = HttpTransport(config.parsedDsn,
         maxRetries: 0, client: MockClient(handler));
     addTearDown(transport.close);
-    return WasmWatchClient(config,
+    return TracebroClient(config,
         transport: transport,
         offlineBuffer: OfflineBuffer(SharedPreferencesStorage(preferences)));
   }
@@ -263,7 +263,7 @@ void main() {
           .add(request.body.trimRight().split('\n').map(jsonDecode).toList());
       return http.Response('', 200);
     });
-    await WasmWatch.init(client: active);
+    await Tracebro.init(client: active);
     for (final handled in [true, false]) {
       await active
           .captureException(StateError('handled: $handled'), mechanism: {
@@ -294,7 +294,7 @@ void main() {
     expect(
         jsonDecode(preferences.getString(SessionTracker.sessionKey)!)['errors'],
         2);
-    await WasmWatch.close();
+    await Tracebro.close();
     expect(
         jsonDecode(preferences.getString(SessionTracker.sessionKey)!)['status'],
         'errored');
@@ -335,11 +335,11 @@ void main() {
     final preferences = await SharedPreferences.getInstance();
     final transport = HttpTransport(options.parsedDsn,
         client: MockClient((_) async => http.Response('', 200)));
-    final active = WasmWatchClient(options,
+    final active = TracebroClient(options,
         clock: () => now,
         transport: transport,
         offlineBuffer: OfflineBuffer(SharedPreferencesStorage(preferences)));
-    await WasmWatch.init(client: active);
+    await Tracebro.init(client: active);
     final sid = active.sessionTracker!.context!['id'];
     WidgetsBinding.instance
         .handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -356,7 +356,7 @@ void main() {
     await active.sessionTracker!.pending;
     expect(active.sessionTracker!.context!['id'], isNot(sid));
     expect(active.hub!.scope.breadcrumbs, isEmpty);
-    await WasmWatch.close();
+    await Tracebro.close();
   });
 
   testWidgets(
@@ -366,7 +366,7 @@ void main() {
     final gate = Completer<ErrorEvent?>();
     late ErrorEvent captured;
     final delivered = <List<dynamic>>[];
-    final config = WasmWatchOptions(
+    final config = TracebroOptions(
       dsn: options.dsn,
       trackSessions: true,
       autoInstallFlutterErrorHandlers: false,
@@ -377,7 +377,7 @@ void main() {
       },
     );
     final preferences = await SharedPreferences.getInstance();
-    final active = WasmWatchClient(config,
+    final active = TracebroClient(config,
         clock: () => now,
         offlineBuffer: OfflineBuffer(SharedPreferencesStorage(preferences)),
         transport:
@@ -386,7 +386,7 @@ void main() {
               request.body.trimRight().split('\n').map(jsonDecode).toList());
           return http.Response('', 200);
         })));
-    await WasmWatch.init(client: active);
+    await Tracebro.init(client: active);
     final previousSid = active.sessionTracker!.context!['id'];
     final capture = active.captureException(StateError('delayed'));
     WidgetsBinding.instance
@@ -406,7 +406,7 @@ void main() {
     expect(records[2]['contexts']['session']['id'], records[4]['sid']);
     expect(
         records[2]['contexts']['device']['session']['id'], records[4]['sid']);
-    await WasmWatch.close();
+    await Tracebro.close();
   });
 
   test(
@@ -419,7 +419,7 @@ void main() {
       started.complete(request.body);
       return Completer<http.Response>().future;
     });
-    await WasmWatch.init(client: first);
+    await Tracebro.init(client: first);
     unawaited(first.captureException(StateError('interrupted')));
     final wire = await started.future;
     final records = wire.trimRight().split('\n').map(jsonDecode).toList();
@@ -445,11 +445,11 @@ void main() {
       delivered.add(request.body);
       return http.Response('', 200);
     },
-        config: const WasmWatchOptions(
+        config: const TracebroOptions(
             dsn: 'http://key@localhost/v1/1', trackSessions: false));
-    await WasmWatch.init(client: active);
+    await Tracebro.init(client: active);
     await active.captureException(StateError('untracked'));
-    await WasmWatch.close();
+    await Tracebro.close();
     expect(delivered, hasLength(1));
     expect(delivered.single.trimRight().split('\n'), hasLength(3));
     final preferences = await SharedPreferences.getInstance();
@@ -462,7 +462,7 @@ void main() {
         'session updates use existing offline acknowledgement rules for $status',
         () async {
       final completed = Completer<void>();
-      late WasmWatchClient active;
+      late TracebroClient active;
       active = await client((request) async {
         expect(
             (await active.offlineBuffer!.pending())

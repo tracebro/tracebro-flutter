@@ -1,16 +1,16 @@
 import 'package:dio/dio.dart';
-import 'package:wasmwatch/wasmwatch.dart';
+import 'package:tracebro/tracebro.dart';
 
 /// Dio interceptor: 5xx and transport failures become events, 4xx responses
 /// become warning breadcrumbs, cancellations are ignored.
 ///
 /// Copy into your app (it needs `dio` in your pubspec) and register it:
-/// `dio.interceptors.add(WasmWatchDioInterceptor());`
-class WasmWatchDioInterceptor extends Interceptor {
-  WasmWatchDioInterceptor({HttpErrorTracker? tracker})
+/// `dio.interceptors.add(TracebroDioInterceptor());`
+class TracebroDioInterceptor extends Interceptor {
+  TracebroDioInterceptor({HttpErrorTracker? tracker})
       : _tracker = tracker ?? HttpErrorTracker();
   final HttpErrorTracker _tracker;
-  static const _started = 'wasmwatch_started_at';
+  static const _started = 'tracebro_started_at';
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {

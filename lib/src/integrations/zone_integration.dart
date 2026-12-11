@@ -30,7 +30,7 @@ class ZoneIntegration {
   }
 
   static Future<T> runZonedGuarded<T>(
-    WasmWatchClient client,
+    TracebroClient client,
     Future<T> Function() body,
   ) {
     final completer = dart_async.Completer<T>();

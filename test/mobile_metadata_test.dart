@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wasmwatch/wasmwatch.dart';
+import 'package:tracebro/tracebro.dart';
 
 void main() {
   tearDown(() {
@@ -13,7 +13,7 @@ void main() {
     for (final platform in TargetPlatform.values) {
       debugDefaultTargetPlatformOverride = platform;
       ErrorEvent? captured;
-      final client = WasmWatchClient(WasmWatchOptions(
+      final client = TracebroClient(TracebroOptions(
         dsn: 'http://key@localhost/api/v1/1',
         release: '1.2.3',
         sendDefaultContext: false,

@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:test/test.dart';
-import 'package:wasmwatch/wasmwatch.dart';
+import 'package:tracebro/tracebro.dart';
 
 void main() {
   test('builds exactly three JSON records and uses UTF-8 byte length', () {
@@ -36,7 +36,7 @@ void main() {
 
   test('captureException defaults to handled and preserves explicit mechanisms on the wire', () async {
     final events = <ErrorEvent>[];
-    final client = WasmWatchClient(WasmWatchOptions(
+    final client = TracebroClient(TracebroOptions(
       dsn: 'http://key@localhost/api/v1/1',
       beforeSend: (event) { events.add(event); return null; },
     ));
@@ -55,7 +55,7 @@ void main() {
 
   test('guarded zone errors carry an unhandled mechanism', () async {
     final events = <ErrorEvent>[];
-    final client = WasmWatchClient(WasmWatchOptions(
+    final client = TracebroClient(TracebroOptions(
       dsn: 'http://key@localhost/api/v1/1',
       beforeSend: (event) { events.add(event); return null; },
     ));

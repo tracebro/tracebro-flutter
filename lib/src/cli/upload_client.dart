@@ -22,7 +22,7 @@ class UploadTarget {
     if (_deprecationWarned) return;
     _deprecationWarned = true;
     stderr.writeln(
-        'wasmwatch: warning: the server flags this key as a legacy upload key; create an upload token in Project Settings and set WASMWATCH_UPLOAD_TOKEN');
+        'Tracebro: warning: the server flags this key as a legacy upload key; create an upload token in Project Settings and set TRACEBRO_UPLOAD_TOKEN');
   }
 
   static UploadTarget resolve(String dsn, String? bearer, String? project) {
@@ -49,14 +49,14 @@ class UploadTarget {
       key = uri.userInfo.split(':').first;
       if (key.startsWith('wws_'))
         throw const FormatException(
-            'the DSN contains an upload token (wws_...); pass it as WASMWATCH_UPLOAD_TOKEN and keep the DSN key (wwk_...) in the DSN');
+            'the DSN contains an upload token (wws_...); pass it as TRACEBRO_UPLOAD_TOKEN and keep the DSN key (wwk_...) in the DSN');
       if (key.isNotEmpty)
         stderr.writeln(
-            'wasmwatch: warning: uploading with the DSN key is deprecated; create an upload token in Project Settings and set WASMWATCH_UPLOAD_TOKEN');
+            'Tracebro: warning: uploading with the DSN key is deprecated; create an upload token in Project Settings and set TRACEBRO_UPLOAD_TOKEN');
     }
     if (key.isEmpty)
       throw const FormatException(
-          'upload token is missing (set WASMWATCH_UPLOAD_TOKEN)');
+          'upload token is missing (set TRACEBRO_UPLOAD_TOKEN)');
     final base = Uri(
         scheme: uri.scheme,
         host: uri.host,
@@ -86,12 +86,12 @@ FormatException _apiError(http.Response response) {
   switch (code) {
     case 'insufficient_scope':
       return UploadApiRejected(
-          'this key cannot upload artifacts (HTTP $status insufficient_scope); create an upload token (wws_...) in Project Settings and set WASMWATCH_UPLOAD_TOKEN',
+          'this key cannot upload artifacts (HTTP $status insufficient_scope); create an upload token (wws_...) in Project Settings and set TRACEBRO_UPLOAD_TOKEN',
           status,
           code);
     case 'invalid_api_key':
       return UploadApiRejected(
-          'the API key or upload token was rejected (HTTP $status invalid_api_key); check WASMWATCH_UPLOAD_TOKEN and the project ID',
+          'the API key or upload token was rejected (HTTP $status invalid_api_key); check TRACEBRO_UPLOAD_TOKEN and the project ID',
           status,
           code);
     case 'invalid_artifact_type':
@@ -150,7 +150,8 @@ Future<String> uploadArtifact(
             Duration(milliseconds: 100 * (1 << attempt)));
         continue;
       }
-      if (response.headers.containsKey('x-wasmwatch-deprecation'))
+      if (response.headers.containsKey('x-tracebro-deprecation') ||
+          response.headers.containsKey('x-wasmwatch-deprecation'))
         target.warnDeprecated();
       if (response.statusCode < 200 || response.statusCode >= 300)
         throw _apiError(response);
@@ -165,6 +166,7 @@ Future<String> uploadArtifact(
 
   try {
     final create = await request('POST', endpoint('artifacts/upload-url'),
+        // Keep the retry key compatible with earlier SDKs and the Rust CLI.
         'wasmwatch-upload-$id-$checksum', {
       'debug_id': id,
       'artifact_type': artifactType,
@@ -278,7 +280,8 @@ Future<bool> nativeArtifactReady(UploadTarget target, String id) async {
       ..followRedirects = false;
     req.headers['Authorization'] = 'Bearer ${target.key}';
     final response = await http.Response.fromStream(await client.send(req));
-    if (response.headers.containsKey('x-wasmwatch-deprecation'))
+    if (response.headers.containsKey('x-tracebro-deprecation') ||
+        response.headers.containsKey('x-wasmwatch-deprecation'))
       target.warnDeprecated();
     if (response.statusCode != 200) throw _apiError(response);
     final body = jsonDecode(response.body);

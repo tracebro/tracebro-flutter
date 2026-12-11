@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wasmwatch/src/integrations/browser_context.dart';
-import 'package:wasmwatch/src/options.dart';
-import 'package:wasmwatch/src/event/breadcrumb.dart';
+import 'package:tracebro/src/integrations/browser_context.dart';
+import 'package:tracebro/src/options.dart';
+import 'package:tracebro/src/event/breadcrumb.dart';
 
 void main() {
   test('static and high entropy values are cached; dynamic values change', () async {
@@ -25,8 +25,8 @@ void main() {
     }
   });
   test('default context option survives resolution', () {
-    const options = WasmWatchOptions(dsn:'https://key@example.com/v1/project',sendDefaultContext:false);
+    const options = TracebroOptions(dsn:'https://key@example.com/v1/project',sendDefaultContext:false);
     expect(options.resolved().sendDefaultContext, false);
-    expect(const WasmWatchOptions(dsn:'https://key@example.com/v1/project').sendDefaultContext,true);
+    expect(const TracebroOptions(dsn:'https://key@example.com/v1/project').sendDefaultContext,true);
   });
 }

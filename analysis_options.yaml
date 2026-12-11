@@ -1,7 +1,7 @@
 analyzer:
   exclude:
+    - tracebro_native/**
     - test/contracts/**
-    - wasmwatch_native/**
 
 linter:
   rules:

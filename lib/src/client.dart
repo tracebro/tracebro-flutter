@@ -27,8 +27,8 @@ import 'web/capture_deduplicator.dart';
 import 'native/native_reports.dart';
 import 'utils/uuid.dart';
 
-class WasmWatchClient {
-  WasmWatchClient(WasmWatchOptions options,
+class TracebroClient {
+  TracebroClient(TracebroOptions options,
       {HttpTransport? transport,
       OfflineBuffer? offlineBuffer,
       RateLimiter? rateLimiter,
@@ -63,7 +63,7 @@ class WasmWatchClient {
         (stackTrace ?? StackTrace.current).toString());
   }
 
-  WasmWatchOptions options;
+  TracebroOptions options;
   final HttpTransport transport;
   final OfflineBuffer? offlineBuffer;
   final RateLimiter rateLimiter;
@@ -94,7 +94,7 @@ class WasmWatchClient {
   /// Persist session-only updates with the same acknowledgement rules as events.
   Future<void> sendSession(Map<String, Object?> session) async {
     await _runInternal(() => _deliverEnvelope(
-        Envelope(session: session, sdkVersion: wasmwatchSdkVersion).serialize(),
+        Envelope(session: session, sdkVersion: tracebroSdkVersion).serialize(),
         waitForSend: false));
   }
 
@@ -105,7 +105,7 @@ class WasmWatchClient {
         final exits = appExitsFromNativeReport(report);
         if (exits == null) return true;
         return _deliverEnvelope(
-            Envelope(appExits: exits, sdkVersion: wasmwatchSdkVersion)
+            Envelope(appExits: exits, sdkVersion: tracebroSdkVersion)
                 .serialize());
       });
 
@@ -127,7 +127,7 @@ class WasmWatchClient {
             : await options.beforeSend!(event);
         if (processed == null) return true;
         return _deliverEnvelope(
-            Envelope(event: processed, sdkVersion: wasmwatchSdkVersion)
+            Envelope(event: processed, sdkVersion: tracebroSdkVersion)
                 .serialize(),
             waitForSend: false,
             acknowledgeStored: true);
@@ -198,7 +198,8 @@ class WasmWatchClient {
               exceptionType,
               plainValue,
               stackTrace?.toString(),
-              tags['wasmwatch.widget_origin'] ??
+              tags['tracebro.widget_origin'] ??
+                  tags['wasmwatch.widget_origin'] ??
                   contexts['flutter_layout']?.toString(),
               now)) {
         consecutiveDrops++;
@@ -292,8 +293,8 @@ class WasmWatchClient {
                 key == 'device' ? 'device.type' : key: name,
           ...activeScope.tags,
           ...tags,
-          if (requestTag != null) 'wasmwatch.request': requestTag,
-          if (usedCaptureTimeStack) 'wasmwatch.stack_trace_origin': 'capture',
+          if (requestTag != null) 'tracebro.request': requestTag,
+          if (usedCaptureTimeStack) 'tracebro.stack_trace_origin': 'capture',
         },
         extra: {...activeScope.extra, ...extra},
         user: activeScope.user,
@@ -312,7 +313,7 @@ class WasmWatchClient {
         final envelope = Envelope(
                 event: processed,
                 session: session,
-                sdkVersion: wasmwatchSdkVersion)
+                sdkVersion: tracebroSdkVersion)
             .serialize();
         await _deliverEnvelope(envelope);
         return processed.eventId;

@@ -1,8 +1,8 @@
-name: wasmwatch
-description: Error tracking for Flutter apps on the web (WebAssembly and JS), iOS and Android.
-version: 0.8.5
-homepage: 'https://github.com/didnteven/wasmwatch-flutter'
-repository: 'https://github.com/didnteven/wasmwatch-flutter'
+name: tracebro
+description: Tracebro error tracking for Flutter apps on the web (WebAssembly and JS), iOS and Android.
+version: 0.9.0
+homepage: 'https://github.com/tracebro/tracebro-flutter'
+repository: 'https://github.com/tracebro/tracebro-flutter'
 topics:
   - error-tracking
   - crash-reporting

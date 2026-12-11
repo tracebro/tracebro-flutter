@@ -4,7 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wasmwatch/wasmwatch.dart';
+import 'package:tracebro/tracebro.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -25,7 +25,7 @@ void main() {
         scheduleMicrotask(() => print('deferred report line'));
         if (throws) throw downstreamError;
       };
-      final client = WasmWatchClient(WasmWatchOptions(
+      final client = TracebroClient(TracebroOptions(
         dsn: 'http://key@localhost/api/v1/1',
         sendDefaultContext: false,
         capturePrintBreadcrumbs: true,
@@ -36,7 +36,7 @@ void main() {
       ));
       try {
         await runZoned(
-            () => WasmWatch.init(
+            () => Tracebro.init(
                   client: client,
                   appRunner: () async {
                     print('earlier console breadcrumb');
@@ -65,7 +65,7 @@ void main() {
         final errorCrumb = events.single.breadcrumbs.last;
         expect(errorCrumb.level, SeverityLevel.error);
         expect(errorCrumb.message, 'StateError: Bad state: first line');
-        final breadcrumbs = WasmWatch.hub.scope.breadcrumbs;
+        final breadcrumbs = Tracebro.hub.scope.breadcrumbs;
         expect(breadcrumbs.map((b) => b.message), [
           'earlier console breadcrumb',
           'StateError: Bad state: first line',
@@ -77,7 +77,7 @@ void main() {
             hasLength(60));
         expect(printed, contains('deferred report line'));
       } finally {
-        await WasmWatch.close();
+        await Tracebro.close();
         FlutterError.onError = previous;
       }
     });
@@ -94,7 +94,7 @@ void main() {
         debugPrint('report ${'x' * (13 * 1024)}');
         debugPrint('report final line');
       };
-      final client = WasmWatchClient(WasmWatchOptions(
+      final client = TracebroClient(TracebroOptions(
         dsn: 'http://key@localhost/api/v1/1',
         sendDefaultContext: false,
         capturePrintBreadcrumbs: true,
@@ -102,7 +102,7 @@ void main() {
       ));
       try {
         await runZoned(
-            () => WasmWatch.init(
+            () => Tracebro.init(
                   client: client,
                   appRunner: () async {
                     if (pending) {
@@ -124,7 +124,7 @@ void main() {
             zoneSpecification: ZoneSpecification(
               print: (_, __, ___, line) => printed.add(line),
             ));
-        final messages = WasmWatch.hub.scope.breadcrumbs.map((b) => b.message);
+        final messages = Tracebro.hub.scope.breadcrumbs.map((b) => b.message);
         expect(messages.where((message) => message?.startsWith('report') ?? false),
             isEmpty);
         if (pending) expect(messages, contains('pending before error'));
@@ -132,7 +132,7 @@ void main() {
         expect(printed, contains('report final line'));
       } finally {
         await debugPrintDone;
-        await WasmWatch.close();
+        await Tracebro.close();
         FlutterError.onError = previous;
         debugPrint = previousDebugPrint;
       }
@@ -144,7 +144,7 @@ void main() {
     final previous = FlutterError.onError;
     FlutterError.onError = (_) {};
     final events = <ErrorEvent>[];
-    final client = WasmWatchClient(WasmWatchOptions(
+    final client = TracebroClient(TracebroOptions(
       dsn: 'http://key@localhost/api/v1/1',
       sendDefaultContext: false,
       beforeSend: (event) {
@@ -153,7 +153,7 @@ void main() {
       },
     ));
     try {
-      await WasmWatch.init(client: client);
+      await Tracebro.init(client: client);
       FlutterError.onError!(FlutterErrorDetails(
         exception: FlutterError('${'x' * 250}\nsecond line'),
         stack: StackTrace.current,
@@ -163,7 +163,7 @@ void main() {
       expect(events.single.breadcrumbs.single.message,
           'FlutterError: ${'x' * 186}');
     } finally {
-      await WasmWatch.close();
+      await Tracebro.close();
       FlutterError.onError = previous;
     }
   });

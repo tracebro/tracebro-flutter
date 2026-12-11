@@ -5,8 +5,8 @@ import 'wasm/release.dart';
 
 typedef BeforeSend = FutureOr<ErrorEvent?> Function(ErrorEvent event);
 
-class WasmWatchOptions {
-  const WasmWatchOptions({
+class TracebroOptions {
+  const TracebroOptions({
     required this.dsn,
     this.environment,
     this.release,
@@ -47,7 +47,7 @@ class WasmWatchOptions {
   /// Collect browser/device context without persistent identifiers.
   final bool sendDefaultContext;
 
-  /// iOS main-thread hang threshold with wasmwatch_native (default 2 seconds).
+  /// iOS main-thread hang threshold with tracebro_native (default 2 seconds).
   /// Duration.zero disables the watchdog and leaves MetricKit hang capture on.
   /// Paused in the background and while a debugger is attached; arm64 only.
   final Duration appHangTimeout;
@@ -61,14 +61,19 @@ class WasmWatchOptions {
           (defaultTargetPlatform == TargetPlatform.iOS ||
               defaultTargetPlatform == TargetPlatform.android));
 
-  WasmWatchOptions resolved({
+  TracebroOptions resolved({
     String? dsn,
     String? environment,
     String? release,
   }) {
-    const definedRelease = String.fromEnvironment('WASMWATCH_RELEASE');
-    const definedEnvironment = String.fromEnvironment('WASMWATCH_ENVIRONMENT');
-    return WasmWatchOptions(
+    const tracebroRelease = String.fromEnvironment('TRACEBRO_RELEASE');
+    const legacyRelease = String.fromEnvironment('WASMWATCH_RELEASE');
+    const definedRelease = tracebroRelease != '' ? tracebroRelease : legacyRelease;
+    const tracebroEnvironment = String.fromEnvironment('TRACEBRO_ENVIRONMENT');
+    const legacyEnvironment = String.fromEnvironment('WASMWATCH_ENVIRONMENT');
+    const definedEnvironment =
+        tracebroEnvironment != '' ? tracebroEnvironment : legacyEnvironment;
+    return TracebroOptions(
       dsn: dsn ?? this.dsn,
       release: release ??
           this.release ??

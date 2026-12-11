@@ -7,7 +7,7 @@ class IsolateErrorIntegration {
   RawReceivePort? _currentErrors;
   RawReceivePort? _spawnedErrors;
 
-  void install(WasmWatchClient client) {
+  void install(TracebroClient client) {
     if (_currentErrors != null) return;
     _currentErrors = RawReceivePort(
         (Object? message) => _capture(client, message, current: true))
@@ -34,7 +34,7 @@ class IsolateErrorIntegration {
     _spawnedErrors = null;
   }
 
-  void _capture(WasmWatchClient client, Object? message,
+  void _capture(TracebroClient client, Object? message,
       {required bool current}) {
     String? type;
     String description;

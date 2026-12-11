@@ -32,6 +32,7 @@ class OfflineEntry {
 class OfflineBuffer {
   OfflineBuffer(this._storage,
       {this.maximum = 30,
+      // Persisted; renaming would orphan data written by 0.8.x.
       this.key = 'wasmwatch_offline_events',
       this.maximumBytes = 256 * 1024,
       this.maximumAge = const Duration(days: 7),

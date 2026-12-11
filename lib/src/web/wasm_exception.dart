@@ -7,8 +7,13 @@ extension type WasmException(JSObject _) implements JSObject {
   external JSString? get stack;
 }
 
+@JS('window.__tracebroRethrow')
+external JSFunction? get _tracebroRethrow;
+
 @JS('window.__wasmwatchRethrow')
-external JSFunction? get _rethrow;
+external JSFunction? get _legacyRethrow;
+
+JSFunction? get _rethrow => _tracebroRethrow ?? _legacyRethrow;
 
 @JS('String')
 external JSString _jsString(JSAny? value);
@@ -24,12 +29,11 @@ bool isWasmException(JSAny? value) =>
 
 /// Re-enter Dart's exception handler so its wasm exception tag can be decoded.
 (Object, StackTrace)? unwrapWasmException(JSAny? value) {
-  if (!kIsWasm ||
-      value == null ||
-      !hasWasmRethrowHelper ||
-      !isWasmException(value)) return null;
+  if (!kIsWasm || value == null || !isWasmException(value)) return null;
+  final rethrowHelper = _rethrow;
+  if (rethrowHelper == null) return null;
   try {
-    _rethrow!.callAsFunction(null, value);
+    rethrowHelper.callAsFunction(null, value);
   } catch (error, stack) {
     // Foreign wasm tags are surfaced as JS wrappers, not Dart exceptions.
     // The private dart2wasm JavaScriptError class name may be minified.

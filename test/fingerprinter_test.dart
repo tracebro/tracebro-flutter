@@ -1,5 +1,5 @@
 import 'package:test/test.dart';
-import 'package:wasmwatch/wasmwatch.dart';
+import 'package:tracebro/tracebro.dart';
 
 void main() {
   test('uses only exception type and normalized symbol', () {

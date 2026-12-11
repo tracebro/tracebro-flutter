@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wasmwatch/wasmwatch.dart';
-import 'package:wasmwatch/src/native/dart_stack_parser.dart';
+import 'package:tracebro/tracebro.dart';
+import 'package:tracebro/src/native/dart_stack_parser.dart';
 
 void main() {
   test(
@@ -43,7 +43,7 @@ void main() {
       'dart:async/future.dart': false,
       'package:flutter/src/widgets/framework.dart': false,
       'package:flutter_test/src/binding.dart': false,
-      'package:wasmwatch/src/client.dart': false,
+      'package:tracebro/src/client.dart': false,
       'package:app/home.dart': true,
       'package:flutter_helpers/helpers.dart': true,
       'file:///app/main.dart': true,
@@ -78,7 +78,7 @@ void main() {
       'client trims repeated Dart frames and keeps the existing 50 frame limit',
       () async {
     ErrorEvent? captured;
-    final client = WasmWatchClient(WasmWatchOptions(
+    final client = TracebroClient(TracebroOptions(
       dsn: 'http://key@localhost/api/v1/1',
       sendDefaultContext: false,
       beforeSend: (event) {

@@ -3,33 +3,48 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:wasmwatch/src/cli/artifact_identity.dart';
-import 'package:wasmwatch/src/cli/source_context.dart';
-import 'package:wasmwatch/src/cli/upload_sourcemaps.dart';
+import 'package:tracebro/src/cli/artifact_identity.dart';
+import 'package:tracebro/src/cli/source_context.dart';
+import 'package:tracebro/src/cli/upload_sourcemaps.dart';
 
 const wasm = [0, 97, 115, 109, 1, 0, 0, 0];
 
 void main() {
-  test('injects helper once before bootstrap, including an existing Debug ID',
-      () {
-    final dir = Directory.systemTemp.createTempSync('rethrow-test');
-    addTearDown(() => dir.deleteSync(recursive: true));
-    final file = File('${dir.path}/index.html')
-      ..writeAsStringSync(
-          '<head><script src="flutter_bootstrap.js"></script></head>');
-    injectGlobals(file, 'id', 'release');
-    final first = file.readAsStringSync();
-    expect('__wasmwatchRethrow'.allMatches(first), hasLength(1));
-    expect(first.indexOf('__wasmwatchRethrow'),
-        lessThan(first.indexOf('flutter_bootstrap.js')));
-    injectGlobals(file, 'id', 'release');
-    expect(file.readAsStringSync(), first);
-    file.writeAsStringSync(first.replaceAll(
-        '<script>window.__wasmwatchRethrow=function(e){throw e};</script>\n',
-        ''));
-    injectGlobals(file, 'id', 'release');
-    expect(file.readAsStringSync(), first);
-  });
+  for (final (prefix, helper) in [
+    ('', ''),
+    ('WASMWATCH', '__wasmwatchRethrow'),
+    ('TRACEBRO', '__tracebroRethrow'),
+  ]) {
+    test('injects both global sets once with existing globals: $prefix', () {
+      final dir = Directory.systemTemp.createTempSync('rethrow-test');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final existing = prefix.isEmpty
+          ? ''
+          : '<script>window.__${prefix}_DEBUG_ID__ = "old";'
+              'window.__${prefix}_RELEASE__ = "old";'
+              'window.$helper = function(e){throw e};</script>';
+      final file = File('${dir.path}/index.html')
+        ..writeAsStringSync(
+            '<head>$existing<script src="flutter_bootstrap.js"></script></head>');
+      injectGlobals(file, 'id', 'release');
+      final first = file.readAsStringSync();
+      for (final name in ['TRACEBRO', 'WASMWATCH']) {
+        expect('window.__${name}_DEBUG_ID__ = "id"'.allMatches(first),
+            hasLength(1));
+        expect('window.__${name}_RELEASE__ = "release"'.allMatches(first),
+            hasLength(1));
+      }
+      for (final name in ['__tracebroRethrow', '__wasmwatchRethrow']) {
+        expect(name.allMatches(first), hasLength(1));
+        expect(first.indexOf(name),
+            lessThan(first.indexOf('flutter_bootstrap.js')));
+      }
+      expect('function(e){throw e}'.allMatches(first), hasLength(1));
+      expect(first, isNot(contains('"old"')));
+      injectGlobals(file, 'id', 'release');
+      expect(file.readAsStringSync(), first);
+    });
+  }
 
   test('artifact identity matches Node, including numeric keys and numbers',
       () {
@@ -44,12 +59,16 @@ void main() {
         'da2df7f01856e9d7efe1df5c4b66508cc317cd0a65772e5377a1925051bb1b61');
     map['x_wasmwatch_artifact'] = identity;
     expect(deriveIdentity(wasm, map), identity);
+    map['x_tracebro_artifact'] = {'stale': true};
+    expect(deriveIdentity(wasm, map), identity);
+    map.remove('x_wasmwatch_artifact');
+    expect(deriveIdentity(wasm, map), identity);
   });
 
   late Directory root;
   late Directory build;
   setUp(() {
-    root = Directory.systemTemp.createTempSync('wasmwatch-upload-');
+    root = Directory.systemTemp.createTempSync('tracebro-upload-');
     build = Directory('${root.path}/build/web')..createSync(recursive: true);
     File('${root.path}/pubspec.yaml')
         .writeAsStringSync('name: demo\nversion: 1.2.3+4\n');
@@ -173,7 +192,8 @@ void main() {
     ]);
     expect(map['sourcesContent'],
         ['void main() {}\n', 'const dep = 2;\n', 'const extra = 1;\n']);
-    expect(map['x_wasmwatch_artifact'], deriveIdentity(wasm, map));
+    expect(map['x_tracebro_artifact'], deriveIdentity(wasm, map));
+    expect(map, isNot(contains('x_wasmwatch_artifact')));
     final html = File('${build.path}/index.html');
     expect(html.readAsStringSync(),
         contains('window.__WASMWATCH_DEBUG_ID__ = "${created!['debug_id']}"'));
@@ -287,6 +307,19 @@ void main() {
     expect(map['sourcesContent'], [null, null]);
     expect(output, contains('release custom'));
     expect(output, contains('no network upload'));
+  });
+
+  test('release environment prefers Tracebro and falls back to WasmWatch', () async {
+    final args = [build.path, '--dry-run'];
+    final env = {
+      'TRACEBRO_RELEASE': 'current',
+      'WASMWATCH_RELEASE': 'legacy',
+    };
+    expect(await runUploadSourcemaps(args, environment: env),
+        contains('release current'));
+    env['TRACEBRO_RELEASE'] = '';
+    expect(await runUploadSourcemaps(args, environment: env),
+        contains('release legacy'));
   });
 
   test('mismatched explicit ID leaves artifacts unchanged', () async {
@@ -475,7 +508,7 @@ void main() {
         error = e;
       }
       expect(error, isA<FormatException>());
-      expect(error.toString(), contains('WASMWATCH_UPLOAD_TOKEN'));
+      expect(error.toString(), contains('TRACEBRO_UPLOAD_TOKEN'));
       expect(error.toString(), isNot(contains('wws_secret')));
       expect(m.auth, isEmpty);
     });

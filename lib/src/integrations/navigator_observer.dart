@@ -1,15 +1,15 @@
 import 'package:flutter/widgets.dart';
 import '../event/breadcrumb.dart';
-import '../wasmwatch.dart';
+import '../tracebro.dart';
 
 class NavigatorObserverIntegration extends NavigatorObserver {
   NavigatorObserverIntegration({void Function(Breadcrumb)? addBreadcrumb})
     : _addBreadcrumb =
           addBreadcrumb ??
           ((breadcrumb) {
-            if (WasmWatch.isInitialized &&
-                WasmWatch.hub.client.options.captureNavigationBreadcrumbs) {
-              WasmWatch.addBreadcrumb(breadcrumb);
+            if (Tracebro.isInitialized &&
+                Tracebro.hub.client.options.captureNavigationBreadcrumbs) {
+              Tracebro.addBreadcrumb(breadcrumb);
             }
           });
   final void Function(Breadcrumb) _addBreadcrumb;
@@ -37,6 +37,6 @@ class NavigatorObserverIntegration extends NavigatorObserver {
 }
 
 /// Ready-made observer for MaterialApp.navigatorObservers.
-class WasmWatchNavigatorObserver extends NavigatorObserverIntegration {
-  WasmWatchNavigatorObserver({super.addBreadcrumb});
+class TracebroNavigatorObserver extends NavigatorObserverIntegration {
+  TracebroNavigatorObserver({super.addBreadcrumb});
 }
